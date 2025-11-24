@@ -22,6 +22,7 @@ export default function PaymentSuccessPage() {
       try {
         const ticketRes = await fetch(`/api/ticket/${ticketId}`);
         const ticketData = await ticketRes.json();
+        console.log(ticketData)
 
         setTicketDetails(ticketData.ticket);
         setLoading(false);
@@ -74,7 +75,11 @@ export default function PaymentSuccessPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Detail label="Paid Amount" value={`Rs. ${ticketDetails.amount}`} />
+              {(() => {
+                const amount = ticketDetails?.payment?.amount ?? ticketDetails?.type?.price
+                const formatted = amount != null ? `Rs. ${Number(amount).toLocaleString()}` : "N/A"
+                return <Detail label="Paid Amount" value={formatted} />
+              })()}
             </div>
 
             <div className="border-t border-slate-600 pt-6">
@@ -109,7 +114,7 @@ export default function PaymentSuccessPage() {
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
       <p className="text-slate-400 text-sm mb-1">{label}</p>

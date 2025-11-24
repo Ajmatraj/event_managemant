@@ -1,3 +1,4 @@
+import React, { useState } from "react";
 import { TicketType } from "@/types/event";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,9 +8,35 @@ import { motion } from "framer-motion";
 interface TicketTypeCardProps {
   ticket: TicketType;
   onSelect?: (ticket: TicketType) => void;
+  onBook?: (ticketId: string) => void | Promise<void>;
 }
 
-export const TicketTypeCard = ({ ticket, onSelect }: TicketTypeCardProps) => {
+export const TicketTypeCard = ({ ticket, onSelect, onBook }: TicketTypeCardProps) => {
+  const [booking, setBooking] = useState(false)
+
+  // handel select ticket
+  const handleSelectTicket = () => {
+    if (onSelect) {
+      onSelect(ticket);
+    }
+  }
+
+  const handleBook = async () => {
+    if (!onBook) return
+    try {
+      setBooking(true)
+      const result = onBook(ticket.id)
+      if (result && typeof (result as Promise<void>).then === "function") {
+        await result
+      }
+    } catch (err) {
+      // swallow here; parent shows toast
+      console.error("Ticket book error (card):", err)
+    } finally {
+      setBooking(false)
+    }
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -30,12 +57,14 @@ export const TicketTypeCard = ({ ticket, onSelect }: TicketTypeCardProps) => {
             <span className="text-3xl font-bold text-primary">NPR {ticket.price}</span>
           </div>
         </CardContent>
-        <CardFooter>
-          <Button 
-            className="w-full btn-gradient"
-            onClick={() => onSelect?.(ticket)}
+        <CardFooter className="flex gap-2">
+
+          <Button
+            className="flex-1"
+            onClick={handleBook}
+            disabled={booking}
           >
-            Select Ticket
+            {booking ? "Booking..." : "Book"}
           </Button>
         </CardFooter>
       </Card>

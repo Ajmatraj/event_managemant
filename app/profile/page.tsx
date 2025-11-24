@@ -7,7 +7,6 @@ import UserInfoSection from './components/UserInfoSection'
 import TicketBookingsSection from './components/TicketBookingsSection'
 import SecuritySettingsSection from './components/SecuritySettingsSection'
 import TicketDetailModal from './components/TicketDetailModal'
-import { Header } from '@/components/header'
 import { useAuth } from '@/context/auth-context'
 import { toast, ToastContainer } from 'react-toastify'
 
@@ -34,7 +33,7 @@ export default function ProfilePage() {
   const [userData, setUserData] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   
-  const { user } = useAuth()
+  const { user } = useAuth();
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -71,7 +70,6 @@ export default function ProfilePage() {
   return (
     <>
       <ToastContainer />
-      <Header />
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 md:p-8">
         <div className="max-w-6xl mx-auto">
           {/* Header */}
@@ -114,7 +112,7 @@ export default function ProfilePage() {
             {/* Tickets Tab */}
             <TabsContent value="tickets" className="space-y-6 mt-8">
               <TicketBookingsSection 
-                onSelectTicket={(ticket) => {
+                onSelectTicket={(ticket: any) => {
                   setSelectedTicket(ticket)
                   setShowTicketModal(true)
                 }}

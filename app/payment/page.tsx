@@ -11,6 +11,8 @@ import KhaltiPaymentForm from './components/KhaltiPaymentForm'
 import CardPaymentForm from './components/CardPaymentForm'
 import FonePayPaymentForm from './components/FonePayPaymentForm'
 
+
+
 export default function PaymentPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
@@ -22,8 +24,8 @@ export default function PaymentPage() {
     const method = searchParams.get('method')
     const ticketParam = searchParams.get('ticket')
     
-    console.log("[v0] Payment page - method:", method)
-    console.log("[v0] Payment page - ticket param received:", !!ticketParam)
+    console.log(" Payment page - method:", method)
+    console.log(" Payment page - ticket param received:", !!ticketParam)
 
     if (method) {
       setSelectedMethod(method)
@@ -32,10 +34,10 @@ export default function PaymentPage() {
     if (ticketParam) {
       try {
         const decodedTicket = JSON.parse(decodeURIComponent(ticketParam))
-        console.log("[v0] Payment page - decoded ticket:", decodedTicket)
+        console.log(" Payment page - decoded ticket:", decodedTicket)
         setTicketData(decodedTicket)
       } catch (error) {
-        console.error("[v0] Error parsing ticket data:", error)
+        console.error(" Error parsing ticket data:", error)
       }
     }
   }, [searchParams])

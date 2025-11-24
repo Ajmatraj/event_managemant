@@ -9,15 +9,20 @@ import { Button } from "@/components/ui/button"
 import { ArrowLeft } from "lucide-react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useParams, useRouter } from "next/navigation"
+import { useAuth } from '@/context/auth-context'
+import { toast, ToastContainer } from "react-toastify"
+
 
 const EventDetails = () => {
   const { id } = useParams()
   const route = useRouter()
+  const { user } = useAuth()
 
   const [event, setEvent] = useState<Event | null>(null)
   const [tickets, setTickets] = useState<TicketType[]>([])
   const [loadingEvent, setLoadingEvent] = useState(true)
   const [loadingTickets, setLoadingTickets] = useState(true)
+  const [booking, setBooking] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -70,9 +75,66 @@ const EventDetails = () => {
       }
     }
 
+
+
+
     getEvent()
     getTickets()
   }, [id])
+
+  // Booking handler: accepts a ticketType id (falls back to first ticket)
+  const bookedTickets = async (ticketTypeId?: string) => {
+    if (!id) {
+      toast.error("Event id missing")
+      return
+    }
+    const tId = ticketTypeId || tickets[0]?.id
+    if (!tId) {
+      toast.error("No ticket selected or available")
+      return
+    }
+
+    // Require authentication
+    if (!user) {
+      toast.error("Please log in to book tickets")
+      // route.push(`/login?redirect=/event/${id}`)
+      return
+    }
+
+    try {
+      setBooking(true)
+      const data = {
+        event_id: id,
+        ticket_type_id: tId,
+      }
+
+      // Try to read a stored token (if your auth saves it to localStorage)
+      const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
+
+      const res = await axios.post(
+        `http://localhost:3000/api/ticket/booked`,
+        data,
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+          withCredentials: true,
+        }
+      )
+      console.log("Booked Tickets:", res.data)
+      toast.success("Ticket booked successfully! Chekk your profile for details.")
+
+      //redirect to profile after 0.3s booking success
+      setTimeout(() => {
+        route.push("/profile")
+      }, 1000)
+    
+      
+    } catch (error) {
+      console.error("Error booking tickets:", error)
+      toast.error("Failed to book ticket")
+    } finally {
+      setBooking(false)
+    }
+  }
 
   // ----------------------
   // Loading State
@@ -117,28 +179,34 @@ const EventDetails = () => {
   // Page Content
   // ----------------------
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
-      <div className="container mx-auto px-4 py-8">
+    <>
+      <ToastContainer />
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+        <div className="container mx-auto px-4 py-8">
 
-        <Button
-          variant="ghost"
-          onClick={() => route.push("/event")}
-          className="mb-6 hover:bg-primary/10"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" /> Back to Events
-        </Button>
+          <Button
+            variant="ghost"
+            onClick={() => route.push("/event")}
+            className="mb-6 hover:bg-primary/10"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Events
+          </Button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <EventDetailsInfo event={event} />
-          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+              <EventDetailsInfo event={event} />
+            </div>
 
-          <div>
-            <TicketTypesList tickets={tickets} isLoading={loadingTickets} />
+            <div>
+              <div className="space-y-4">
+                <TicketTypesList tickets={tickets} isLoading={loadingTickets} onBook={bookedTickets} />
+               
+              </div>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }
 

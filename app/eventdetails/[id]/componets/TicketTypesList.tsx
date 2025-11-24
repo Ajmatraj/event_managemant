@@ -7,9 +7,10 @@ import { toast } from "sonner";
 interface TicketTypesListProps {
   tickets: TicketType[];
   isLoading?: boolean;
+  onBook?: (ticketId: string) => void;
 }
 
-export const TicketTypesList = ({ tickets, isLoading }: TicketTypesListProps) => {
+export const TicketTypesList = ({ tickets, isLoading, onBook }: TicketTypesListProps) => {
   const handleTicketSelect = (ticket: TicketType) => {
     toast.success(`${ticket.name} ticket selected!`, {
       description: `Price: NPR ${ticket.price}`,
@@ -50,6 +51,7 @@ export const TicketTypesList = ({ tickets, isLoading }: TicketTypesListProps) =>
                 key={ticket.id}
                 ticket={ticket}
                 onSelect={handleTicketSelect}
+                onBook={onBook}
               />
             ))
           )}
