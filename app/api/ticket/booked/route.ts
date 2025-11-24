@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
     const ticket = await prisma.ticket.create({
       data: {
         event_id,
-        user_id: session.id,
+        user_id: session.id.toString(),
         type_id: ticket_type_id,
         qr_code: qrCodeString,
         status: "VALID",
@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
     const payment = await prisma.payment.create({
   data: {
     ticket_id: ticket.id,
-    user_id: session.id,
+    user_id: session.id.toString(),
     amount: ticketType.price,
     payment_status: "PENDING",
     payment_method: "ESEWA", // 👈 add this default  

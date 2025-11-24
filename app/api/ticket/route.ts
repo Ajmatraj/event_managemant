@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     const ticket = await prisma.ticket.create({
       data: {
         event_id,
-        user_id: session.id,
+        user_id: session.id as string,
         type_id: ticket_type_id,
         qr_code: qrCodeString,
         status: "VALID",
@@ -69,3 +69,75 @@ export async function POST(req: NextRequest) {
 }
 
 
+//get all tickets details
+export async function GET(
+  req: NextRequest,
+  { params }: { params: { ticketId: string } }
+) {
+  try {
+    // // ✅ (Optional) Authentication — only allow logged-in users
+    const session = await getSession()
+    if (!session || !session.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
+    // ✅ Fetch user and check role
+    const user = await prisma.user.findUnique({
+      where: { id: session.id as string },
+      include: { role: true },
+    })
+
+    if (!user || !user.role_id?.toString()) {
+      return NextResponse.json(
+        { error: "User role not found" },
+        { status: 403 }
+      )
+    }
+
+    // ✅ (Optional) restrict to ADMIN or ORGANIZER
+    const allowedRoles = ["ADMIN"]
+
+    // fetch role explicitly using role_id to avoid TypeScript relation typing issues
+    const role = await prisma.role.findUnique({
+      where: { id: user.role_id },
+    })
+
+    if (!role || !allowedRoles.includes(role.role_name)) {
+      return NextResponse.json(
+        { error: "Only ADMIN users can view categories" },
+        { status: 403 }
+      )
+    }
+
+    // ✅ Fetch all tickets
+    const tickets = await prisma.ticket.findMany({
+      include: {
+        type: true,
+        event: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        payment: true,
+      },
+      orderBy: { id: "desc" },
+    })
+    return NextResponse.json(
+      {
+        message: "Tickets fetched successfully",
+        tickets,
+      },
+      { status: 200 }
+    )
+    
+  } catch (error: any) {
+    console.error("💥 [GET_TICKETS] Error:", error)
+    return NextResponse.json(
+      { error: error?.message ?? "Internal Server Error" },
+      { status: 500 }
+    )
+  }
+}

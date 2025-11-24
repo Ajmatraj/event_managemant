@@ -8,10 +8,15 @@ import { Badge } from '@/components/ui/badge'
 import TicketDownload from './TicketDownload' 
 import TicketPaymentSection from './TicketPaymentSection' 
 
-export default function TicketDetailModal({ ticket, onClose }) {
+interface TicketDetailModalProps {
+  ticket: any
+  onClose: () => void
+}
+
+export default function TicketDetailModal({ ticket, onClose }: TicketDetailModalProps) {
   const [ticketData, setTicketData] = useState(ticket)
 
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: any) => {
     if (!dateString) return 'N/A'
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
