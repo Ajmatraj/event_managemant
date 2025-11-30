@@ -62,7 +62,7 @@ export async function PATCH(
     
     const { status } = await req.json();
 
-    if (!status || !["CANCELED", "USED", "VALID"].includes(status)) {
+    if (!status || !["CANCELED", "USED", "VALID", "EXPIRED"].includes(status)) {
       return NextResponse.json(
         { error: "Valid status is required (CANCELED, USED, VALID)" },
         { status: 400 }

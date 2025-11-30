@@ -6,10 +6,18 @@ import { MainNav } from "@/components/main-nav"
 import { UserNav } from "@/components/user-nav"
 import { Button } from "@/components/ui/button"
 import { ModeToggle } from "@/components/mode-toggle"
+import { usePathname } from "next/navigation"
 
 export function Header() {
   const { user } = useAuth()
 
+  //hide nabar if the url caontains /dashboard or /admin
+  // get url path and check
+  const pathname = usePathname();
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
+    return null;
+  }
+  
   return (
     <header className="border-b">
       <div className="container flex h-16 items-center px-4">

@@ -12,7 +12,6 @@ import { useParams, useRouter } from "next/navigation"
 import { useAuth } from '@/context/auth-context'
 import { toast, ToastContainer } from "react-toastify"
 
-
 const EventDetails = () => {
   const { id } = useParams()
   const route = useRouter()
@@ -30,9 +29,8 @@ const EventDetails = () => {
     const getEvent = async () => {
       try {
         const res = await axios.get(`http://localhost:3000/api/events/${id}`)
-        console.log("Fetched Event:", res.data)
-        // Normalize API response (snake_case) to frontend Event (camelCase)
         const raw = res.data.event || res.data
+
         const normalizeEvent = (e: any) => ({
           ...e,
           id: e.id,
@@ -65,7 +63,6 @@ const EventDetails = () => {
     const getTickets = async () => {
       try {
         const res = await axios.get(`http://localhost:3000/api/ticket-types/event/${id}`)
-        console.log("Fetched Tickets:", res.data)
         setTickets(res.data.ticketTypes || res.data || [])
       } catch (error) {
         console.error("Error fetching tickets:", error)
@@ -75,59 +72,49 @@ const EventDetails = () => {
       }
     }
 
-
-
-
     getEvent()
     getTickets()
   }, [id])
 
-  // Booking handler: accepts a ticketType id (falls back to first ticket)
+  // -----------------------------
+  // ❗ Detect if Event Has Ended
+  // -----------------------------
+  const eventEnded = event && new Date(event.endDate) < new Date()
+
+  // -----------------------------
+  // Handle Booking
+  // -----------------------------
   const bookedTickets = async (ticketTypeId?: string) => {
-    if (!id) {
-      toast.error("Event id missing")
-      return
-    }
-    const tId = ticketTypeId || tickets[0]?.id
-    if (!tId) {
-      toast.error("No ticket selected or available")
-      return
+    if (!id) return toast.error("Event id missing")
+
+    if (eventEnded) {
+      return toast.error("This event has already ended. Ticket booking is closed.")
     }
 
-    // Require authentication
+    const tId = ticketTypeId || tickets[0]?.id
+    if (!tId) return toast.error("No ticket selected or available")
+
     if (!user) {
       toast.error("Please log in to book tickets")
-      // route.push(`/login?redirect=/event/${id}`)
       return
     }
 
     try {
       setBooking(true)
-      const data = {
-        event_id: id,
-        ticket_type_id: tId,
-      }
 
-      // Try to read a stored token (if your auth saves it to localStorage)
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null
 
       const res = await axios.post(
         `http://localhost:3000/api/ticket/booked`,
-        data,
+        { event_id: id, ticket_type_id: tId },
         {
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           withCredentials: true,
         }
       )
-      console.log("Booked Tickets:", res.data)
-      toast.success("Ticket booked successfully! Chekk your profile for details.")
 
-      //redirect to profile after 0.3s booking success
-      setTimeout(() => {
-        route.push("/profile")
-      }, 1000)
-    
-      
+      toast.success("Ticket booked successfully! Check your profile.")
+      setTimeout(() => route.push("/profile"), 1000)
     } catch (error) {
       console.error("Error booking tickets:", error)
       toast.error("Failed to book ticket")
@@ -136,9 +123,9 @@ const EventDetails = () => {
     }
   }
 
-  // ----------------------
+  // -----------------------------
   // Loading State
-  // ----------------------
+  // -----------------------------
   if (loadingEvent) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
@@ -159,9 +146,6 @@ const EventDetails = () => {
     )
   }
 
-  // ----------------------
-  // Not Found Handling
-  // ----------------------
   if (!event) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-primary/5">
@@ -175,9 +159,9 @@ const EventDetails = () => {
     )
   }
 
-  // ----------------------
+  // -----------------------------
   // Page Content
-  // ----------------------
+  // -----------------------------
   return (
     <>
       <ToastContainer />
@@ -199,11 +183,24 @@ const EventDetails = () => {
 
             <div>
               <div className="space-y-4">
-                <TicketTypesList tickets={tickets} isLoading={loadingTickets} onBook={bookedTickets} />
-               
+                
+                {/* ✅ Show message if event is ended */}
+                {eventEnded ? (
+                  <div className="p-4 rounded-lg bg-red-100 border border-red-300 text-red-700 text-center">
+                    This event has already ended. Ticket booking is closed.
+                  </div>
+                ) : (
+                  <TicketTypesList
+                    tickets={tickets}
+                    isLoading={loadingTickets}
+                    onBook={bookedTickets}
+                  />
+                )}
+
               </div>
             </div>
           </div>
+
         </div>
       </div>
     </>

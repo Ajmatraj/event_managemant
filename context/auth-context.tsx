@@ -4,8 +4,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { useRouter } from "next/navigation"
 import type { UserWithoutPassword } from "@/lib/auth"
 
+interface CleanUser extends UserWithoutPassword {
+  roleName?: string
+  avatarUrl?: string
+}
+
 interface AuthContextType {
-  user: (UserWithoutPassword & { roleName?: string }) | null
+  user: CleanUser | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
@@ -16,30 +21,24 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<(UserWithoutPassword & { roleName?: string }) | null>(null)
+  const [user, setUser] = useState<CleanUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
-  // 🔹 Load logged-in user once on app mount
+  // 🔹 Load user on mount
   useEffect(() => {
     const checkUser = async () => {
       try {
         const res = await fetch("/api/auth/me")
+
         if (!res.ok) throw new Error("Failed to fetch user")
 
         const data = await res.json()
-        console.log(data)
-        let currentUser = data.user
 
-        // 🔹 Normalize role name (handles nested or missing values)
-        const roleName =
-          currentUser?.roleName ||
-          currentUser?.role?.role_name ||
-          currentUser?.role ||
-          "USER"
-
-        setUser({ ...currentUser, roleName })
+        // Backend already returns clean format:
+        // { id, name, email, roleName, avatarUrl }
+        setUser(data.user)
       } catch (error) {
         console.error("Failed to fetch user:", error)
         setUser(null)
@@ -66,14 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Login failed")
 
-      // Normalize role name
-      const roleName =
-        data.user?.roleName ||
-        data.user?.role?.role_name ||
-        data.user?.role ||
-        "USER"
-
-      setUser({ ...data.user, roleName })
+      setUser(data.user) // backend already cleaned the user
       router.push("/")
     } catch (error) {
       console.error("Login error:", error)
@@ -98,18 +90,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || "Registration failed")
 
+      // Fetch the new user after registration
       const userRes = await fetch("/api/auth/me")
-      if (userRes.ok) {
-        const userData = await userRes.json()
-        const roleName =
-          userData.user?.roleName ||
-          userData.user?.role?.role_name ||
-          userData.user?.role ||
-          "USER"
+      const userData = await userRes.json()
 
-        setUser({ ...userData.user, roleName })
-      }
-
+      setUser(userData.user)
       router.push("/")
     } catch (error) {
       console.error("Registration error:", error)
@@ -125,7 +110,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await fetch("/api/auth/logout", { method: "POST" })
       setUser(null)
-      setError(null)
       router.push("/login")
     } catch (error) {
       console.error("Logout error:", error)

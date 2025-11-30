@@ -170,61 +170,75 @@ export async function POST(req: NextRequest) {
 
 
 
-// ✅ Get all events with related data (category, organizer, banner, video)
+// Utility function to calculate status
+function calculateStatus(start: Date, end: Date) {
+  const now = new Date();
+
+  if (now < start) return "UPCOMING";
+  if (now > end) return "COMPLETED";
+  return "ONGOING";
+}
+
+// Get all events with auto-update for statuses
 export async function GET() {
   try {
-    const events = await prisma.event.findMany({
-      orderBy: { created_at: "desc" },
-      include: {
-        category: {
-          select: { id: true, name: true, description: true },
-        },
-        organizer: {
-          select: { id: true, name: true, email: true },
-        },
-        bannerImage: {
-          select: {
-            id: true,
-            image_title: true,
-            image_url: true,
-          },
-        },
-        promoVideo: {
-          select: {
-            id: true,
-            video_title: true,
-            video_url: true,
-          },
-        },
-      },
-    })
+    const now = new Date();
 
-    if (!events || events.length === 0) {
+    // 1️⃣ Fetch all events once
+    const events = await prisma.event.findMany({
+      include: {
+        category: { select: { id: true, name: true, description: true } },
+        organizer: { select: { id: true, name: true, email: true } },
+        bannerImage: { select: { id: true, image_title: true, image_url: true } },
+        promoVideo: { select: { id: true, video_title: true, video_url: true } },
+      },
+      orderBy: { created_at: "desc" },
+    });
+
+    if (!events.length) {
       return NextResponse.json(
         { message: "No events found", events: [] },
         { status: 200 }
-      )
+      );
     }
 
-    // ✅ Transform to frontend-friendly format
-    const formattedEvents = events.map((event) => ({
-      id: event.id,
-      title: event.title,
-      description: event.description,
-      eventType: event.event_type,
-      location: event.location,
-      startDate: event.start_date,
-      endDate: event.end_date,
-      capacity: event.capacity,
-      status: event.status,
-      createdAt: event.created_at,
-      category: event.category,
-      organizer: event.organizer,
-      bannerImage: event.bannerImage?.image_url || null,
-      bannerImageId: event.bannerImage?.id || null,
-      promoVideo: event.promoVideo?.video_url || null,
-      promoVideoId: event.promoVideo?.id || null,
-    }))
+    // 2️⃣ Update statuses only if needed
+    await Promise.all(
+      events.map(async (event) => {
+        const newStatus = calculateStatus(event.start_date, event.end_date);
+
+        if (event.status !== newStatus) {
+          await prisma.event.update({
+            where: { id: event.id },
+            data: { status: newStatus },
+          });
+        }
+      })
+    );
+
+    // 3️⃣ Re-fetch updated events OR update status inline
+    const formattedEvents = events.map((event) => {
+      const updatedStatus = calculateStatus(event.start_date, event.end_date);
+
+      return {
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        eventType: event.event_type,
+        location: event.location,
+        startDate: event.start_date,
+        endDate: event.end_date,
+        capacity: event.capacity,
+        status: updatedStatus,  // updated dynamically
+        createdAt: event.created_at,
+        category: event.category,
+        organizer: event.organizer,
+        bannerImage: event.bannerImage?.image_url || null,
+        bannerImageId: event.bannerImage?.id || null,
+        promoVideo: event.promoVideo?.video_url || null,
+        promoVideoId: event.promoVideo?.id || null,
+      };
+    });
 
     return NextResponse.json(
       {
@@ -233,12 +247,14 @@ export async function GET() {
         events: formattedEvents,
       },
       { status: 200 }
-    )
+    );
   } catch (error) {
-    console.error("❌ Error fetching events:", error)
+    console.error("❌ Error fetching events:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }
-    )
+    );
   }
 }
+
+

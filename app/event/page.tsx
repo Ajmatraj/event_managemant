@@ -133,26 +133,8 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border/50 bg-card/50 backdrop-blur-md sticky top-0 z-40">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl gradient-primary flex items-center justify-center shadow-medium">
-                <Calendar className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold">EventHub</h1>
-                <p className="text-xs text-muted-foreground">
-                  Discover Amazing Events
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
+    <div className="min-h-screen bg-green-50 dark:bg-gray-900 pt-6">
+     
       {/* Main */}
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Hero */}

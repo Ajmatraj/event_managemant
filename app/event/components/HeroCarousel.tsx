@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Calendar, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Event } from "@/types/event";
 import { format } from "date-fns";
+import { useRouter } from "next/navigation";
 
 interface HeroCarouselProps {
   events: Event[];
@@ -11,7 +12,7 @@ interface HeroCarouselProps {
 
 export const HeroCarousel = ({ events }: HeroCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
-
+  const route = useRouter();
   const featuredEvents = events.slice(0, 5);
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export const HeroCarousel = ({ events }: HeroCarouselProps) => {
   if (featuredEvents.length === 0) return null;
 
   return (
-    <div className="relative w-full py-20 bg-gradient-to-b from-background to-background/95 overflow-hidden">
+    <div className="relative w-full py-20 bg-gradient-to-b from-green-50 to-background/95 overflow-hidden dark:from-gray-900 dark:to-background/95">
       {/* 3D Perspective Container */}
       <div 
         className="relative h-[600px] w-full flex items-center justify-center"
@@ -176,6 +177,7 @@ export const HeroCarousel = ({ events }: HeroCarouselProps) => {
                         whileTap={{ scale: 0.98 }}
                       >
                         <Button 
+                        onClick={()=>{route.push(`/eventdetails/${event.id}`)}}
                           size="lg"
                           className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 py-6 text-base rounded-xl shadow-lg"
                         >

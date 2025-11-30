@@ -171,8 +171,8 @@ model Payment {
   payment_method   PaymentMethod
   payment_date     DateTime      @default(now())
   payment_status   PaymentStatus @default(PENDING)
-  transaction_uuid String?       @unique  // Store eSewa's transaction ID
-  signature        String?                // Optional for verification record
+  transaction_uuid String?       @unique // Store eSewa's transaction ID
+  signature        String? // Optional for verification record
 
   ticket Ticket @relation(fields: [ticket_id], references: [id])
   user   User   @relation(fields: [user_id], references: [id])

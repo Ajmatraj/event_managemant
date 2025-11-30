@@ -14,14 +14,14 @@ export async function POST(req: NextRequest) {
 
     const { event_id, ticket_type_id } = await req.json();
 
-    if (!event_id || !ticket_type_id ) {
+    if (!event_id || !ticket_type_id) {
       return NextResponse.json(
         { error: "event_id, ticket_type_id are required" },
         { status: 400 }
       );
     }
 
-    // 1️⃣ Validate Event
+    // 1️⃣ Fetch event
     const event = await prisma.event.findUnique({
       where: { id: event_id },
     });
@@ -30,7 +30,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
     }
 
-    // 2️⃣ Validate Ticket Type for event
+    // 2️⃣ 🚫 Prevent booking if event is already over
+    const now = new Date();
+    if (event.end_date < now) {
+      return NextResponse.json(
+        { error: "This event has already ended. Ticket booking is closed." },
+        { status: 400 }
+      );
+    }
+
+    // 3️⃣ Validate Ticket Type
     const ticketType = await prisma.ticketType.findUnique({
       where: { id: ticket_type_id },
     });
@@ -42,10 +51,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 3️⃣ Generate QR code
+    // 4️⃣ Generate QR code
     const qrCodeString = uuidv4();
 
-    // 4️⃣ Create Ticket
+    // 5️⃣ Create Ticket
     const ticket = await prisma.ticket.create({
       data: {
         event_id,
@@ -56,17 +65,16 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // 5️⃣ Create Payment Entry
+    // 6️⃣ Create Payment record
     const payment = await prisma.payment.create({
-  data: {
-    ticket_id: ticket.id,
-    user_id: session.id.toString(),
-    amount: ticketType.price,
-    payment_status: "PENDING",
-    payment_method: "ESEWA", // 👈 add this default  
-  },
-});
-
+      data: {
+        ticket_id: ticket.id,
+        user_id: session.id.toString(),
+        amount: ticketType.price,
+        payment_status: "PENDING",
+        payment_method: "ESEWA",
+      },
+    });
 
     return NextResponse.json({
       message: "Ticket booked successfully",

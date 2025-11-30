@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/context/auth-context"
+import { ModeToggle } from "@/components/mode-toggle"
 
 interface AdminHeaderProps {
   onMenuToggle?: (isOpen: boolean) => void
@@ -13,7 +14,7 @@ interface AdminHeaderProps {
 export default function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const router = useRouter()
-  const { user, loading } = useAuth()
+  const { user, loading ,logout} = useAuth()
 
   // ✅ useCallback ensures stability
   const handleMenuToggle = useCallback(() => {
@@ -57,7 +58,10 @@ export default function AdminHeader({ onMenuToggle }: AdminHeaderProps) {
           <span className="hidden sm:block text-sm text-muted-foreground">
             Welcome back!
           </span>
-          <Button variant="outline" size="sm">
+          <ModeToggle />
+          <Button
+          onClick={logout}
+          variant="outline" size="sm">
             Logout
           </Button>
         </div>

@@ -1,7 +1,9 @@
 "use client"
 import Link from "next/link"
-import { BarChart3, Users, Settings, LogOut, HomeIcon } from "lucide-react"
+import { BarChart3, Users, Settings, LogOut, HomeIcon, Ticket, CopySlash } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/context/auth-context"
+import Image from "next/image"
 
 interface AdminSidebarProps {
   isOpen?: boolean
@@ -9,11 +11,14 @@ interface AdminSidebarProps {
 }
 
 export default function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
+  const { user, logout } = useAuth()
+ 
   const menuItems = [
     { href: "/admin", label: "Dashboard", icon: BarChart3 },
     { href: "/dashboard/users", label: "Users", icon: Users },
-    { href: "/dashboard/categories", label: "Categories", icon: Users },
+    { href: "/dashboard/categories", label: "Categories", icon: CopySlash },
     { href: "/dashboard/eventmanagement", label: "Event", icon: HomeIcon },
+    { href: "/dashboard/ticketmanagement", label: "Tickets", icon: Ticket },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ]
 
@@ -32,9 +37,20 @@ export default function AdminSidebar({ isOpen = true, onClose }: AdminSidebarPro
         )}
       >
         {/* Sidebar Header */}
-        <div className="border-b bg-white border-sidebar-border p-6">
+        <div className="border-b flex gap-2 bg-white border-sidebar-border p-6 text-center items-center">
+          <Image
+            src={user?.avatarUrl || user?.avatarUrl || "/logo.png"}
+            alt="PicknDrop Logo"
+            width={40}
+            height={40}
+            className="mb-2 rounded-xl"
+          />
+
+          <div>
           <h2 className="text-lg font-bold text-sidebar-foreground">PicknDrop</h2>
           <p className="text-xs text-sidebar-foreground/60">Admin Panel</p>
+          </div>
+            
         </div>
 
         {/* Navigation Menu */}
@@ -60,7 +76,10 @@ export default function AdminSidebar({ isOpen = true, onClose }: AdminSidebarPro
 
         {/* Sidebar Footer */}
         <div className="border-t bg-white border-sidebar-border p-4">
-          <button className="flex w-full items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent transition-colors">
+          
+          <button
+          onClick={logout}
+          className="flex w-full items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent transition-colors">
             <LogOut className="h-5 w-5" />
             <span>Logout</span>
           </button>
