@@ -11,12 +11,12 @@ export async function GET(request: NextRequest) {
     }
 
     // ✅ Fetch the user along with their role name
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id: session.id as string },
       include: {
         role: {
           select: {
-            role_name: true, // Assuming your role table has a 'role_name' field
+            roleName: true, // Assuming your role table has a 'role_name' field
           },
         },
       },
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
       {
         user: {
           ...sanitizeUser(user),
-          roleName: user.role?.role_name || "User", // Default if no role found
+          roleName: user.role?.roleName || "User", // Default if no role found
         },
       },
       { status: 200 }

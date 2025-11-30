@@ -22,11 +22,11 @@ interface User {
   name: string
   email: string
   password?: string
- avatarImage?: {
-    image_url: string
+ avatarImageId?: {
+    images: string
   }
   createdAt?: string
-  role_id: string
+  roleId: string
   role?: Role
 }
 

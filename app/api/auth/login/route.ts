@@ -1,54 +1,79 @@
-import { type NextRequest, NextResponse } from "next/server"
-import prisma from "@/lib/prisma"
-import { comparePasswords } from "@/lib/utils"
-import { sanitizeUser, signJwtToken } from "@/lib/auth"
+import { type NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { comparePasswords } from "@/lib/utils";
+import { sanitizeUser, signJwtToken } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { email, password } = body
+    const body = await request.json();
+    const { email, password } = body;
 
-    // Find user
-    const user = await prisma.user.findUnique({
+    if (!email || !password) {
+      return NextResponse.json(
+        { error: "Email and password are required" },
+        { status: 400 }
+      );
+    }
+
+    // Find user with role included
+    const user = await prisma.users.findUnique({
       where: { email },
-    })
+      include: {
+        role: true, // so we get roleName too
+      },
+    });
 
     if (!user) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 })
+      return NextResponse.json(
+        { error: "Invalid credentials" },
+        { status: 401 }
+      );
     }
 
-    // Verify password
-    const passwordMatch = await comparePasswords(password, user.password)
+    // Compare password
+    const passwordMatch = await comparePasswords(password, user.password);
 
     if (!passwordMatch) {
-      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 })
+      return NextResponse.json(
+        { error: "Invalid credentials" },
+        { status: 401 }
+      );
     }
 
-    // Generate JWT token
+    // JWT Payload
     const token = await signJwtToken({
       id: user.id,
       email: user.email,
-      name: user.name,
-      role: user.role_id,
-      avatar: user.avatarUrl,
-    })
+      username: user.username,
+      role: user.role.roleName, // correct role returned
+    });
 
-    // Set cookie
-    const response = NextResponse.json({ user: sanitizeUser(user) }, { status: 200 })
+    // Response body
+    const response = NextResponse.json(
+      {
+        message: "Login successful",
+        user: sanitizeUser(user),
+      },
+      { status: 200 }
+    );
 
+    // Set Cookie
     response.cookies.set({
       name: "token",
       value: token,
       httpOnly: true,
-      path: "/",
       secure: process.env.NODE_ENV === "production",
-      maxAge: 60 * 60 * 24, // 1 day
-    })
+      sameSite: "strict",
+      path: "/",
+      maxAge: 60 * 60 * 24, // 24 hours
+    });
 
-    return response
+    return response;
   } catch (error) {
-    console.error("Login error:", error)
-    return NextResponse.json({ error: "Something went wrong" }, { status: 500 })
+    console.error("Login error:", error);
+    return NextResponse.json(
+      { error: "Something went wrong" },
+      { status: 500 }
+    );
   }
 }
-

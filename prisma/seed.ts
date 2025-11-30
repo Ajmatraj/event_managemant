@@ -1,177 +1,137 @@
-import { PrismaClient, PaymentStatus, EventStatus, PaymentMethod } from "@prisma/client"
-import { hash } from "bcryptjs"
+import { PrismaClient, EventStatus } from "@prisma/client";
+import { hash } from "bcryptjs";
 
-const prisma = new PrismaClient()
+const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🌱 Starting database seeding...")
+  console.log("🌱 Seeding started...");
 
-  const hashPassword = async (password: string) => await hash(password, 10)
+  // Helper
+  const hashPassword = (password: string) => hash(password, 10);
 
-  // 🧩 Roles
-  const roles = await Promise.all([
-    prisma.roleTable.upsert({
-      where: { role_name: "ADMIN" },
-      update: {},
-      create: { role_name: "ADMIN", description: "System administrator with full privileges" },
-    }),
-    prisma.roleTable.upsert({
-      where: { role_name: "ORGANIZER" },
-      update: {},
-      create: { role_name: "ORGANIZER", description: "Event organizer who manages events" },
-    }),
-    prisma.roleTable.upsert({
-      where: { role_name: "USER" },
-      update: {},
-      create: { role_name: "USER", description: "Registered attendee or customer" },
-    }),
-  ])
+  // -----------------------------------------
+  // 1) Seed Roles (RoleTable)
+  // -----------------------------------------
+  const adminRole = await prisma.roleTable.upsert({
+    where: { roleName: "ADMIN" },
+    update: {},
+    create: {
+      roleName: "ADMIN",
+    },
+  });
 
-  console.log("✅ Roles created:", roles.map((r) => r.role_name))
+  const userRole = await prisma.roleTable.upsert({
+    where: { roleName: "USER" },
+    update: {},
+    create: {
+      roleName: "USER",
+    },
+  });
 
-  // 🔐 Users
-  const adminPassword = await hashPassword("admin123")
-  const organizerPassword = await hashPassword("organizer123")
-  const userPassword = await hashPassword("user123")
+  console.log("✅ Roles created");
 
-  const admin = await prisma.user.upsert({
+  // -----------------------------------------
+  // 2) Seed Users
+  // -----------------------------------------
+  const admin = await prisma.users.upsert({
     where: { email: "admin@example.com" },
     update: {},
     create: {
-      name: "Admin User",
       email: "admin@example.com",
-      password: adminPassword,
-      role: { connect: { id: roles.find((r) => r.role_name === "ADMIN")!.id } },
+      username: "adminUser",
+      password: await hashPassword("admin123"),
+      phone: "9800000000",
+      roleId: adminRole.id,
     },
-  })
+  });
 
-  const organizer = await prisma.user.upsert({
-    where: { email: "organizer@example.com" },
-    update: {},
-    create: {
-      name: "Organizer User",
-      email: "organizer@example.com",
-      password: organizerPassword,
-      role: { connect: { id: roles.find((r) => r.role_name === "ORGANIZER")!.id } },
-    },
-  })
-
-  const user = await prisma.user.upsert({
+  const basicUser = await prisma.users.upsert({
     where: { email: "user@example.com" },
     update: {},
     create: {
-      name: "Normal User",
       email: "user@example.com",
-      password: userPassword,
-      role: { connect: { id: roles.find((r) => r.role_name === "USER")!.id } },
+      username: "normalUser",
+      password: await hashPassword("user123"),
+      phone: "9811111111",
+      roleId: userRole.id,
     },
-  })
+  });
 
-  console.log("✅ Users created:", [admin.email, organizer.email, user.email])
+  console.log("✅ Users created");
 
-  // 🏷️ Event Categories
-  await prisma.eventCategory.createMany({
-    data: [
-      { name: "Concerts", description: "Live music and entertainment events" },
-      { name: "Tech Conferences", description: "Technology and innovation summits" },
-      { name: "Workshops", description: "Hands-on learning sessions" },
-    ],
-    skipDuplicates: true,
-  })
+  // -----------------------------------------
+  // 3) Seed Event Types
+  // -----------------------------------------
+  const concertType = await prisma.eventType.upsert({
+    where: { name: "Concert" },
+    update: {},
+    create: {
+      name: "Concert",
+    },
+  });
 
-  const concertCategory = await prisma.eventCategory.findFirst({
-    where: { name: "Concerts" },
-  })
+  const workshopType = await prisma.eventType.upsert({
+    where: { name: "Workshop" },
+    update: {},
+    create: {
+      name: "Workshop",
+    },
+  });
 
-  // 🖼️ Media for Event
+  console.log("✅ Event types created");
+
+  // -----------------------------------------
+  // 4) Seed Images
+  // -----------------------------------------
   const bannerImage = await prisma.image.create({
     data: {
-      image_url: "https://example.com/banner.jpg",
-      image_title: "Event Banner",
-      image_type: "BANNER",
+      url: "https://example.com/event-banner.jpg",
     },
-  })
+  });
 
-  const promoVideo = await prisma.video.create({
+  const eventImage1 = await prisma.image.create({
     data: {
-      video_url: "https://example.com/promo.mp4",
-      video_title: "Promotional Video",
-      video_type: "PROMO",
-      duration: "2m30s",
+      url: "https://example.com/event-photo1.jpg",
     },
-  })
+  });
 
-  // 🎪 Event
+  console.log("✅ Images created");
+
+  // -----------------------------------------
+  // 5) Seed Event
+  // -----------------------------------------
   const event = await prisma.event.create({
     data: {
       title: "Nepal Music Fest 2025",
-      description: "A grand concert celebrating Nepali artists",
-      event_type: "Physical",
+      shortSummary: "A huge Nepali music festival.",
+      fullDescription:
+        "An exciting music festival featuring top Nepali artists, DJs, and cultural performances.",
+      date: new Date("2025-12-10T18:00:00Z"),
       location: "Kathmandu Durbar Square",
-      start_date: new Date("2025-12-10T18:00:00Z"),
-      end_date: new Date("2025-12-10T23:00:00Z"),
       status: EventStatus.UPCOMING,
-      capacity: 5000,
-      organizer_id: organizer.id,
-      category_id: concertCategory!.id,
-      banner_image_id: bannerImage.id,
-      promo_video_id: promoVideo.id,
-    },
-  })
 
-  console.log(`🎤 Event created: ${event.title}`)
+      userId: admin.id,
+      eventTypeId: concertType.id,
 
-  // 🎫 Ticket Types (UPDATED WITH event_id)
-  const [vip, regular] = await Promise.all([
-    prisma.ticketType.create({
-      data: {
-        name: "VIP",
-        description: "Front row seating with backstage access",
-        price: 150.0,
-        event_id: event.id,
+      bannerImageId: bannerImage.id,
+      slug: "nepal-music-fest-2025",
+      isFeatured: true,
+
+      images: {
+        connect: [{ id: eventImage1.id }],
       },
-    }),
-    prisma.ticketType.create({
-      data: {
-        name: "Regular",
-        description: "General admission",
-        price: 50.0,
-        event_id: event.id,
-      },
-    }),
-  ])
-
-  // 🎟️ Ticket for User
-  const ticket = await prisma.ticket.create({
-    data: {
-      event_id: event.id,
-      user_id: user.id,
-      type_id: regular.id,
-      qr_code: "QR123USER",
-      status: "BOOKED",
     },
-  })
+  });
 
-  // 💳 Payment
-  await prisma.payment.create({
-    data: {
-      ticket_id: ticket.id,
-      user_id: user.id,
-      amount: 50.0,
-      payment_method: PaymentMethod.CASH,
-      payment_status: PaymentStatus.SUCCESS,
-    },
-  })
+  console.log(`🎉 Event created: ${event.title}`);
 
-  console.log("💳 Ticket and Payment created for user.")
-  console.log("✅ Seeding completed successfully!")
+  console.log("🌱 Seeding completed successfully!");
 }
 
-// Run seeding
 main()
-  .then(async () => await prisma.$disconnect())
-  .catch(async (e) => {
-    console.error("❌ Seeding failed:", e)
-    await prisma.$disconnect()
-    process.exit(1)
-  })
+  .then(() => prisma.$disconnect())
+  .catch(async (err) => {
+    console.error("❌ Seeding error:", err);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

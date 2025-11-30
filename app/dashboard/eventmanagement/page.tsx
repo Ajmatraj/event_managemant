@@ -7,87 +7,127 @@ import { EventForm } from "./components/EventForm"
 import { EventsTable } from "./components/EventsTable"
 import { EventFilters } from "./components/EventFilters"
 import { ViewEventDialog, DeleteEventDialog } from "./components/EventDialogs"
-import { TicketsManagement } from "./components/TicketsManagement" 
 import { toast, ToastContainer } from "react-toastify"
+import { EventType } from "@prisma/client"
 
 export interface Event {
-  id: string
-  organizerId: string
-  categoryId: string
-  title: string
-  description: string
-  eventType: string
-  location: string
-  startDate: string
-  endDate: string
-  capacity: number
-  status: "UPCOMING" | "ONGOING" | "COMPLETED" | "CANCELLED"
-  bannerImage?: string
-  promoVideo?: string
-  createdAt: string
-}
-
-export interface Category {
-  id: string
-  name: string
-  description: string
+  id: string;
+  title: string;
+  shortSummary: string;
+  fullDescription: string;
+  date: string;
+  location: string;
+  status: string;
+  eventType: string;
+  bannerImage: string | null;
+  createdAt: string;
+  isFeatured: boolean;
+  slug: string;
 }
 
 export default function EventManagementPage() {
   const [events, setEvents] = useState<Event[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
+  const [comingEvents, setComingEvents] = useState<Event[]>([])
+  const [eventTypes, setEventTypes] = useState<EventType[]>([])
+
   const [loadingEvents, setLoadingEvents] = useState(true)
   const [loadingCategories, setLoadingCategories] = useState(true)
+
   const [showForm, setShowForm] = useState(false)
   const [editingEvent, setEditingEvent] = useState<Event | null>(null)
   const [viewingEvent, setViewingEvent] = useState<Event | null>(null)
   const [deletingEvent, setDeletingEvent] = useState<Event | null>(null)
+
   const [filters, setFilters] = useState({
     status: "ALL",
     eventType: "ALL",
     searchTerm: "",
   })
+
   const [selectedEventForTickets, setSelectedEventForTickets] = useState<Event | null>(null)
 
+  // --------------------------------------------------
+  // ✅ FETCH EVENT TYPES
+  // --------------------------------------------------
   useEffect(() => {
-    const fetchCategories = async () => {
+    const fetchEventtypes = async () => {
       try {
-        const response = await fetch("http://localhost:3000/api/category")
+        const response = await fetch("http://localhost:3000/api/eventtype");
+
         if (response.ok) {
-          const data = await response.json()
-          setCategories(data.categories || [])
-          console.log(" Categories fetched:", data.categories)
+          const data = await response.json();
+
+          setEventTypes(data.eventTypes || []);
+          console.log("Event Types fetched:", data.eventTypes);
         }
       } catch (error) {
-        console.error(" Error fetching categories:", error)
+        console.error("Error fetching event types:", error);
       } finally {
-        setLoadingCategories(false)
+        setLoadingCategories(false);
       }
-    }
-    fetchCategories()
-  }, [])
+    };
 
+    fetchEventtypes();
+  }, []);
+
+  // --------------------------------------------------
+  // ✅ FETCH EVENTS
+  // --------------------------------------------------
   useEffect(() => {
     fetchEventsData()
   }, [])
 
   const fetchEventsData = async () => {
-    setLoadingEvents(true)
+    setLoadingEvents(true);
+
     try {
-      const response = await fetch("http://localhost:3000/api/events/")
-      if (response.ok) {
-        const data = await response.json()
-        setEvents(data.events || [])
-        console.log(" Events fetched:", data.events)
+      const response = await fetch("http://localhost:3000/api/events");
+
+      if (!response.ok) {
+        console.log("Failed to fetch events");
+        return;
       }
+
+      const data = await response.json();
+
+      const mappedEvents = data.events.map((event: any) => ({
+        id: event.id,
+        title: event.title,
+        shortSummary: event.shortSummary,
+        fullDescription: event.fullDescription,
+        date: event.date,
+        location: event.location,
+        status: event.status,
+        eventType: event.eventType?.name || "Unknown",
+        bannerImage: event.bannerImage?.url || null,
+        createdAt: event.createdAt,
+      }));
+
+      setEvents(mappedEvents);
+
+      const coming = mappedEvents
+        .filter((e:any) => e.status === "UPCOMING")
+        .sort((a:any, b:any) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+      setComingEvents(coming);
+
+      console.log("Mapped Events:", mappedEvents);
+
     } catch (error) {
-      console.error(" Error fetching events:", error)
+      console.error("Error fetching events:", error);
     } finally {
-      setLoadingEvents(false)
+      setLoadingEvents(false);
     }
+  };
+
+  const handleFormSubmitted = async () => {
+    await fetchEventsData()
+    setShowForm(false)
+    setEditingEvent(null)
+    toast.success("Event saved")
   }
 
-  const handleAddEvent = async (newEvent: Omit<Event, "id" | "createdAt">) => {
+  const handleAddEvent = async () => {
     await fetchEventsData()
     setShowForm(false)
     toast.success("Event created successfully")
@@ -95,28 +135,26 @@ export default function EventManagementPage() {
 
   const handleUpdateEvent = async (updatedEvent: Event) => {
     setLoadingEvents(true)
+
     try {
       const response = await fetch(`http://localhost:3000/api/events/${updatedEvent.id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updatedEvent),
-      })
+      });
 
       if (!response.ok) {
-        const data = await response.text()
-        console.log("failed to update event")
-        return
+        console.log("Failed to update event");
+        return;
       }
 
-      const result = await response.json()
-    toast.success("Event updated successfully!")
+      toast.success("Event updated successfully!");
       await fetchEventsData()
       setEditingEvent(null)
       setShowForm(false)
+
     } catch (error) {
-      toast.error(" Error updating event:")
+      toast.error("Error updating event");
     } finally {
       setLoadingEvents(false)
     }
@@ -124,44 +162,34 @@ export default function EventManagementPage() {
 
   const handleDeleteEvent = (id: string) => {
     const eventToDelete = events.find((e) => e.id === id)
-    if (eventToDelete) {
-      setDeletingEvent(eventToDelete)
-    }
+    if (eventToDelete) setDeletingEvent(eventToDelete)
   }
 
   const handleConfirmDelete = async () => {
-    if (deletingEvent) {
-      setLoadingEvents(true)
-      try {
-        const response = await fetch(`http://localhost:3000/api/events/${deletingEvent.id}`, {
-          method: "DELETE",
-        })
+    if (!deletingEvent) return;
 
-        if (!response.ok) {
-          const data = await response.text()
-          toast.error(" Failed to delete event:")
-          return
-        }
+    setLoadingEvents(true);
 
-        toast.success("Event deleted successfully")
-        setEvents(events.filter((e) => e.id !== deletingEvent.id))
-        setDeletingEvent(null)
-      } catch (error) {
-        toast.error(" Error deleting event:")
-      } finally {
-        setLoadingEvents(false)
+    try {
+      const response = await fetch(`http://localhost:3000/api/events/${deletingEvent.id}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        toast.error("Failed to delete event");
+        return;
       }
+
+      toast.success("Event deleted successfully");
+      setEvents(events.filter((e) => e.id !== deletingEvent.id));
+      setDeletingEvent(null);
+
+    } catch (error) {
+      toast.error("Error deleting event");
+    } finally {
+      setLoadingEvents(false);
     }
-  }
-
-  const handleEditEvent = (event: Event) => {
-    setEditingEvent(event)
-    setShowForm(true)
-  }
-
-  const handleViewEvent = (event: Event) => {
-    setViewingEvent(event)
-  }
+  };
 
   const filteredEvents = events.filter((event) => {
     const matchesStatus = filters.status === "ALL" || event.status === filters.status
@@ -169,96 +197,87 @@ export default function EventManagementPage() {
     const matchesSearch =
       event.title.toLowerCase().includes(filters.searchTerm.toLowerCase()) ||
       event.location.toLowerCase().includes(filters.searchTerm.toLowerCase())
+
     return matchesStatus && matchesType && matchesSearch
   })
 
   if (loadingEvents || loadingCategories) {
     return (
-      <main className="min-h-screen bg-background">
-        <div className="container mx-auto p-6">
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
+      <main className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Loading...</p>
       </main>
     )
   }
 
   return (
     <>
-    <ToastContainer />
-    <main className="min-h-screen bg-background">
-      <div className="container mx-auto p-6 space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Event Management</h1>
-            <p className="text-muted-foreground mt-1">Manage and create events for your platform</p>
-          </div>
-          <Button
-            onClick={() => {
-              setEditingEvent(null)
-              setShowForm(!showForm)
-            }}
-            className="gap-2 bg-primary hover:bg-primary-dark"
-          >
-            <Plus className="w-4 h-4" />
-            {showForm ? "Close" : "Add Event"}
-          </Button>
-        </div>
+      <ToastContainer />
+      <main className="min-h-screen bg-background">
+        <div className="container mx-auto p-6 space-y-6">
 
-        {/* Form Section */}
-        {showForm && (
-          <div className="bg-card border border-border rounded-lg p-6 shadow-lg">
-            <EventForm
-              event={editingEvent}
-              categories={categories}
-              onSubmit={editingEvent ? handleUpdateEvent : handleAddEvent}
-              onCancel={() => {
-                setShowForm(false)
-                setEditingEvent(null)
-              }}
-            />
-          </div>
-        )}
-
-        {/* Filters Section */}
-        <EventFilters filters={filters} onFiltersChange={setFilters} categories={categories} />
-
-        {/* Events Table */}
-        {selectedEventForTickets && (
-          <div className="bg-card border border-border rounded-lg p-6 shadow-lg">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h2 className="text-2xl font-bold text-foreground">Manage Tickets</h2>
-                <p className="text-muted-foreground text-sm">Event: {selectedEventForTickets.title}</p>
-              </div>
-              <Button variant="outline" onClick={() => setSelectedEventForTickets(null)}>
-                Close
-              </Button>
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">Event Management</h1>
+              <p className="text-muted-foreground mt-1">Manage and create events for your platform</p>
             </div>
-            <TicketsManagement eventId={selectedEventForTickets.id} eventTitle={selectedEventForTickets.title} />
-          </div>
-        )}
 
-        {!selectedEventForTickets && (
+            <Button
+              onClick={() => {
+                setEditingEvent(null)
+                setShowForm(!showForm)
+              }}
+              className="gap-2 bg-primary hover:bg-primary-dark"
+            >
+              <Plus className="w-4 h-4" />
+              {showForm ? "Close" : "Add Event"}
+            </Button>
+          </div>
+
+          {/* Event Form */}
+          {showForm && (
+            <div className="bg-card border border-border rounded-lg p-6 shadow-lg">
+              <EventForm
+                event={editingEvent}
+                eventTypes={eventTypes}
+                onSubmit={handleFormSubmitted}
+                onCancel={() => {
+                  setShowForm(false)
+                  setEditingEvent(null)
+                }}
+              />
+            </div>
+          )}
+
+          {/* Filters */}
+          <EventFilters 
+            filters={filters} 
+            onFiltersChange={setFilters} 
+            eventtype={eventTypes} 
+          />
+
+
+          {/* Events Table */}
           <EventsTable
             events={filteredEvents}
-            onEdit={handleEditEvent}
+            onEdit={setEditingEvent}
             onDelete={handleDeleteEvent}
-            onView={handleViewEvent}
+            onView={setViewingEvent}
             onManageTickets={setSelectedEventForTickets}
           />
-        )}
 
-        {/* Dialogs */}
-        <ViewEventDialog open={!!viewingEvent} event={viewingEvent} onClose={() => setViewingEvent(null)} />
-        <DeleteEventDialog
-          open={!!deletingEvent}
-          event={deletingEvent}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingEvent(null)}
-        />
-      </div>
-    </main>
+          {/* Dialogs */}
+          <ViewEventDialog open={!!viewingEvent} event={viewingEvent} onClose={() => setViewingEvent(null)} />
+
+          <DeleteEventDialog
+            open={!!deletingEvent}
+            event={deletingEvent}
+            onConfirm={handleConfirmDelete}
+            onCancel={() => setDeletingEvent(null)}
+          />
+
+        </div>
+      </main>
     </>
   )
 }

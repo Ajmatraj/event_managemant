@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 
+// ✅ UPDATE user by ID
 export async function PUT(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -12,14 +13,14 @@ export async function PUT(
     const formData = await req.formData();
 
     const email = formData.get("email") as string | null;
-    const name = formData.get("name") as string | null;
+    const username = formData.get("username") as string | null;
     const phone = formData.get("phone") as string | null;
-    const role_id = formData.get("role_id") as string | null;
+    const role_id = formData.get("roleid") as string | null;
 
     const avatarFile = formData.get("avatar") as File | null;
 
-    // Find existing user
-    const existingUser = await prisma.user.findUnique({
+    // Check user
+    const existingUser = await prisma.users.findUnique({
       where: { id },
       include: { avatarImage: true },
     });
@@ -28,9 +29,9 @@ export async function PUT(
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    // Check duplicate email
+    // Duplicate email check
     if (email && email !== existingUser.email) {
-      const emailExists = await prisma.user.findUnique({ where: { email } });
+      const emailExists = await prisma.users.findUnique({ where: { email } });
       if (emailExists) {
         return NextResponse.json(
           { error: "Email already in use" },
@@ -39,11 +40,11 @@ export async function PUT(
       }
     }
 
-    let avatarUrl_Id = existingUser.avatarUrl_Id;
+    let avatarImageId = existingUser.avatarImageId;
 
-    // --------------------------
-    // ⭐ AVATAR IMAGE HANDLING
-    // --------------------------
+    // -------------------------------
+    // ⭐ HANDLE AVATAR IMAGE UPLOAD
+    // -------------------------------
     if (avatarFile) {
       if (!avatarFile.type.startsWith("image/")) {
         return NextResponse.json(
@@ -60,41 +61,43 @@ export async function PUT(
         "user_avatars"
       );
 
-      // If user already has an avatar: update it
-      if (existingUser.avatarUrl_Id) {
+      if (!upload?.url) {
+        throw new Error("Cloudinary upload failed");
+      }
+
+      // If avatar exists -> update image record
+      if (existingUser.avatarImageId) {
         const updated = await prisma.image.update({
-          where: { id: existingUser.avatarUrl_Id },
+          where: { id: existingUser.avatarImageId },
           data: {
-            image_url: upload.url,
-            image_type: "AVATAR",
+            url: upload.url, // <-- correct Prisma field
           },
         });
 
-        avatarUrl_Id = updated.id;
+        avatarImageId = updated.id;
       } else {
-        // Else: create new Image record
+        // Create new image record
         const newImage = await prisma.image.create({
           data: {
-            image_url: upload.url,
-            image_type: "AVATAR",
+            url: upload.url,
           },
         });
 
-        avatarUrl_Id = newImage.id;
+        avatarImageId = newImage.id;
       }
     }
 
-    // --------------------------
-    // ⭐ UPDATE USER DETAILS
-    // --------------------------
-    const updatedUser = await prisma.user.update({
+    // -------------------------------
+    // ⭐ UPDATE USER
+    // -------------------------------
+    const updatedUser = await prisma.users.update({
       where: { id },
       data: {
         email: email ?? existingUser.email,
-        name: name ?? existingUser.name,
+        username: username ?? existingUser.username,
         phone: phone ?? existingUser.phone,
-        role_id: role_id ?? existingUser.role_id,
-        avatarUrl_Id,
+        roleId: role_id ?? existingUser.roleId,
+        avatarImageId,
       },
       include: {
         role: true,
@@ -111,6 +114,7 @@ export async function PUT(
     );
   } catch (error: any) {
     console.error("❌ UPDATE USER ERROR:", error);
+
     return NextResponse.json(
       { error: "Internal Server Error", details: error.message },
       { status: 500 }
@@ -127,27 +131,27 @@ export async function GET(
   try {
     const { id } = await context.params;
 
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { id },
       select: {
         id: true,
-        name: true,
+        username: true,
         email: true,
         phone: true,
         createdAt: true,
 
-        // 🔥 Return only the URL of the avatar image
+        // ⭐ Correct field name is "url"
         avatarImage: {
           select: {
-            image_url: true,
+            id: true,
+            url: true,
           },
         },
 
         role: {
           select: {
             id: true,
-            role_name: true,
-            description: true,
+            roleName: true,
           },
         },
       },
@@ -166,3 +170,4 @@ export async function GET(
     );
   }
 }
+

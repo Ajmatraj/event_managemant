@@ -1,338 +1,211 @@
-"use client"
+"use client";
 
-import { useState, useEffect, type FormEvent, type ChangeEvent } from "react"
-import type { Event, Category } from "../page"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { useAuth } from "@/context/auth-context"
+import { useState, useEffect, type FormEvent, type ChangeEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/context/auth-context";
 
 interface EventFormProps {
-  event?: Event | null
-  categories: Category[]
-  onCancel: () => void
+  event?: any | null;
+  eventTypes: { id: string; name: string }[];
+  onCancel: () => void;
+  onSubmit?: () => void;
 }
 
-export function EventForm({ event, categories, onCancel }: EventFormProps) {
-  const { user } = useAuth()
-  const userId = user?.id
+export function EventForm({ event, eventTypes, onCancel, onSubmit }: EventFormProps) {
+  const { user } = useAuth();
 
   const [formData, setFormData] = useState({
-    organizerId: userId,
-    categoryId: "",
     title: "",
-    description: "",
-    eventType: "",
+    shortSummary: "",
+    fullDescription: "",
+    date: "",
     location: "",
-    startDate: "",
-    endDate: "",
-    capacity: 0,
-    status: "UPCOMING",
-  })
+    eventTypeId: "",
+    userId: user?.id || "",
+    isFeatured: false,
+  });
 
-  const [bannerImage, setBannerImage] = useState<File | null>(null)
-  const [promoVideo, setPromoVideo] = useState<File | null>(null)
-  const [bannerPreview, setBannerPreview] = useState<string | null>(null)
-  const [videoPreview, setVideoPreview] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [bannerImage, setBannerImage] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ✅ If editing existing event, pre-fill form
+  // Prefill data when editing
   useEffect(() => {
     if (event) {
       setFormData({
-        organizerId: event.organizerId,
-        categoryId: event.categoryId,
         title: event.title,
-        description: event.description,
-        eventType: event.eventType,
+        shortSummary: event.shortSummary,
+        fullDescription: event.fullDescription,
+        date: event.date ? event.date.slice(0, 16) : "",
         location: event.location,
-        startDate: event.startDate,
-        endDate: event.endDate,
-        capacity: event.capacity,
-        status: event.status,
-      })
-      if (event.bannerImage) setBannerPreview(event.bannerImage)
-      if (event.promoVideo) setVideoPreview(event.promoVideo)
+        eventTypeId: event.eventTypeId,
+        userId: event.userId,
+        isFeatured: event.isFeatured,
+      });
+      if (event.bannerImage?.url) setPreview(event.bannerImage.url);
     }
-  }, [event])
-
-  // ✅ Automatically set organizer ID from logged-in user
-  useEffect(() => {
-    if (user?.id && !event) {
-      setFormData((prev) => ({ ...prev, organizerId: user.id }))
-    }
-  }, [user?.id, event])
+  }, [event]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target
+    const { name, value, type } = e.target;
+    const checked = (e.target as HTMLInputElement).checked;
     setFormData((prev) => ({
       ...prev,
-      [name]: name === "capacity" ? Number.parseInt(value) || 0 : value,
-    }))
-  }
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const { name, files } = e.target
-    if (files && files[0]) {
-      const file = files[0]
-      if (name === "bannerImage") {
-        setBannerImage(file)
-        setBannerPreview(URL.createObjectURL(file))
-        console.log("📸 Selected banner image:", file.name)
-      } else if (name === "promoVideo") {
-        setPromoVideo(file)
-        setVideoPreview(URL.createObjectURL(file))
-        console.log("🎥 Selected promo video:", file.name)
-      }
+    const file = e.target.files?.[0];
+    if (file) {
+      setBannerImage(file);
+      setPreview(URL.createObjectURL(file));
     }
-  }
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    console.log("🟡 Submitting event form...")
-    setIsSubmitting(true)
+    e.preventDefault();
+    setIsSubmitting(true);
 
     try {
-      const data = new FormData()
+      const data = new FormData();
+      Object.entries(formData).forEach(([key, value]) => {
+        data.append(key, String(value));
+      });
 
-      // ✅ Match backend naming (snake_case)
-      data.append("organizer_id", formData.organizerId || "")
-      data.append("category_id", formData.categoryId || "")
-      data.append("title", formData.title)
-      data.append("description", formData.description)
-      data.append("event_type", formData.eventType)
-      data.append("location", formData.location)
-      data.append("start_date", formData.startDate)
-      data.append("end_date", formData.endDate)
-      data.append("capacity", formData.capacity.toString())
-      data.append("status", formData.status)
+      if (bannerImage) data.append("bannerImage", bannerImage);
 
-      if (bannerImage) data.append("bannerImage", bannerImage)
-      if (promoVideo) data.append("promoVideo", promoVideo)
+      const url = event
+        ? `/api/events/${event.id}`
+        : `/api/events`;
 
-      console.log("✅ Final FormData before submission:", Object.fromEntries(data.entries()))
-
-      const method = event ? "PUT" : "POST"
-      const url = event ? `http://localhost:3000/api/events/${event.id}` : "http://localhost:3000/api/events"
+      const method = event ? "PUT" : "POST";
 
       const response = await fetch(url, {
         method,
         body: data,
-      })
+      });
 
       if (!response.ok) {
-        const errText = await response.text()
-        console.error("❌ Failed to submit event:", errText)
-        alert(`Error submitting event: ${errText}`)
-        return
+        const err = await response.json();
+        alert("Error: " + err.error);
+        return;
       }
 
-      const result = await response.json()
-      console.log("✅ Event submitted successfully:", result)
-      alert(event ? "🎉 Event updated successfully!" : "🎉 Event created successfully!")
+      alert(event ? "Event updated!" : "Event created!");
 
-      // Reset form
-      setBannerImage(null)
-      setPromoVideo(null)
-      setBannerPreview(null)
-      setVideoPreview(null)
-      setFormData({
-        organizerId: userId,
-        categoryId: "",
-        title: "",
-        description: "",
-        eventType: "",
-        location: "",
-        startDate: "",
-        endDate: "",
-        capacity: 0,
-        status: "UPCOMING",
-      })
-
-      onCancel()
+      if (onSubmit) onSubmit();
+      onCancel();
     } catch (error) {
-      console.error("🔥 Error submitting form:", error)
-      alert("Something went wrong while submitting the event.")
+      console.error("Error submitting:", error);
+      alert("Something went wrong.");
     } finally {
-      setIsSubmitting(false)
+      setIsSubmitting(false);
     }
-  }
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Title */}
-        <div className="space-y-2">
-          <Label htmlFor="title">Event Title *</Label>
-          <Input
-            id="title"
-            name="title"
-            value={formData.title}
-            onChange={handleChange}
-            placeholder="Enter event title"
-            required
-          />
-        </div>
 
-        {/* Category */}
-        <div className="space-y-2">
-          <Label htmlFor="categoryId">Category *</Label>
-          <select
-            id="categoryId"
-            name="categoryId"
-            value={formData.categoryId}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground"
-            required
-          >
-            <option value="">Select a category</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Event Type */}
-        <div className="space-y-2">
-          <Label htmlFor="eventType">Event Type *</Label>
-          <Input
-            id="eventType"
-            name="eventType"
-            value={formData.eventType}
-            onChange={handleChange}
-            placeholder="e.g., Concert, Conference"
-            required
-          />
-        </div>
-
-        {/* Location */}
-        <div className="space-y-2">
-          <Label htmlFor="location">Location *</Label>
-          <Input
-            id="location"
-            name="location"
-            value={formData.location}
-            onChange={handleChange}
-            placeholder="Enter event location"
-            required
-          />
-        </div>
-
-        {/* Dates */}
-        <div className="space-y-2">
-          <Label htmlFor="startDate">Start Date *</Label>
-          <Input
-            id="startDate"
-            name="startDate"
-            type="datetime-local"
-            value={formData.startDate}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="endDate">End Date *</Label>
-          <Input
-            id="endDate"
-            name="endDate"
-            type="datetime-local"
-            value={formData.endDate}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        {/* Capacity */}
-        <div className="space-y-2">
-          <Label htmlFor="capacity">Capacity *</Label>
-          <Input
-            id="capacity"
-            name="capacity"
-            type="number"
-            value={formData.capacity}
-            onChange={handleChange}
-            placeholder="Enter event capacity"
-            required
-          />
-        </div>
-
-        {/* Status */}
-        <div className="space-y-2">
-          <Label htmlFor="status">Status *</Label>
-          <select
-            id="status"
-            name="status"
-            value={formData.status}
-            onChange={handleChange}
-            className="w-full px-3 py-2 border border-input rounded-md bg-background text-foreground"
-          >
-            <option value="UPCOMING">Upcoming</option>
-            <option value="ONGOING">Ongoing</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-
-        {/* Organizer ID */}
-        <div className="space-y-2">
-          <Label htmlFor="organizerId">Organizer ID</Label>
-          <Input
-            id="organizerId"
-            name="organizerId"
-            value={formData.organizerId}
-            disabled
-            className="bg-muted text-muted-foreground cursor-not-allowed"
-          />
-        </div>
+      {/* Title */}
+      <div className="space-y-2">
+        <Label>Event Title *</Label>
+        <Input name="title" value={formData.title} onChange={handleChange} required />
       </div>
 
-      {/* Description */}
+      {/* Short Summary */}
       <div className="space-y-2">
-        <Label htmlFor="description">Description *</Label>
-        <Textarea
-          id="description"
-          name="description"
-          value={formData.description}
+        <Label>Short Summary *</Label>
+        <Input
+          name="shortSummary"
+          value={formData.shortSummary}
           onChange={handleChange}
-          placeholder="Enter event description"
+          placeholder="Short summary"
+          required
+        />
+      </div>
+
+      {/* Full Description */}
+      <div className="space-y-2">
+        <Label>Full Description *</Label>
+        <Textarea
+          name="fullDescription"
+          value={formData.fullDescription}
+          onChange={handleChange}
           rows={4}
           required
         />
       </div>
 
-      {/* Banner Image Upload */}
+      {/* Event Type */}
       <div className="space-y-2">
-        <Label htmlFor="bannerImage">Banner Image *</Label>
-        <Input id="bannerImage" name="bannerImage" type="file" accept="image/*" onChange={handleFileChange} />
-        {bannerPreview && (
-          <img
-            src={bannerPreview || "/placeholder.svg"}
-            alt="Banner Preview"
-            className="mt-2 w-full max-w-sm rounded-lg shadow-md"
-          />
+        <Label>Event Type *</Label>
+        <select
+          name="eventTypeId"
+          value={formData.eventTypeId}
+          onChange={handleChange}
+          className="border w-full p-2 rounded"
+          required
+        >
+          <option value="">Select type</option>
+          {eventTypes.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Date */}
+      <div className="space-y-2">
+        <Label>Date *</Label>
+        <Input
+          type="datetime-local"
+          name="date"
+          value={formData.date}
+          onChange={handleChange}
+          required
+        />
+      </div>
+
+      {/* Location */}
+      <div className="space-y-2">
+        <Label>Location *</Label>
+        <Input name="location" value={formData.location} onChange={handleChange} required />
+      </div>
+
+      {/* isFeatured */}
+      <div className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          name="isFeatured"
+          checked={formData.isFeatured}
+          onChange={handleChange}
+        />
+        <Label>Mark as Featured</Label>
+      </div>
+
+      {/* Banner Image */}
+      <div className="space-y-2">
+        <Label>Banner Image</Label>
+        <Input type="file" name="bannerImage" accept="image/*" onChange={handleFileChange} />
+        {preview && (
+          <img src={preview} className="w-48 mt-2 rounded-md shadow" />
         )}
       </div>
 
-      {/* Promo Video Upload */}
-      <div className="space-y-2">
-        <Label htmlFor="promoVideo">Promo Video</Label>
-        <Input id="promoVideo" name="promoVideo" type="file" accept="video/*" onChange={handleFileChange} />
-        {videoPreview && <video src={videoPreview} controls className="mt-2 w-full max-w-sm rounded-lg shadow-md" />}
-      </div>
-
       {/* Actions */}
-      <div className="flex gap-2 justify-end">
+      <div className="flex justify-end gap-3">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Submitting..." : event ? "Update Event" : "Create Event"}
+          {isSubmitting ? "Saving..." : event ? "Update Event" : "Create Event"}
         </Button>
       </div>
     </form>
-  )
+  );
 }

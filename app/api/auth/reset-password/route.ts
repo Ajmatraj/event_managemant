@@ -7,11 +7,8 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { email, token, newPassword } = body
 
-    // In a real application, you would verify the token
-    // This is a simplified example
-
     // Find user
-    const user = await prisma.user.findUnique({
+    const user = await prisma.users.findUnique({
       where: { email },
     })
 
@@ -23,7 +20,7 @@ export async function POST(request: NextRequest) {
     const hashedPassword = await hashPassword(newPassword)
 
     // Update user password
-    await prisma.user.update({
+    await prisma.users.update({
       where: { id: user.id },
       data: { password: hashedPassword },
     })

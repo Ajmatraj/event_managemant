@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   // 🔹 Register
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (username: string, email: string, password: string) => {
     setLoading(true)
     setError(null)
 
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({ username, email, password }),
       })
 
       const data = await res.json()

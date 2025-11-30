@@ -21,7 +21,7 @@ export function UserNav() {
 
   if (!user) return null
 
-  const initials = user.name
+  const initials = user.username
     .split(" ")
     .map((n) => n[0])
     .join("")
@@ -31,15 +31,13 @@ export function UserNav() {
   // Check if user is admin
   const isAdmin = user.roleName === ("ADMIN" as string)
 
-//CHECK IF THIS USER IS A ORGANIZER
-  const isOrginizer = user.roleName === ("ORGANIZER" as string)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-10 w-10 rounded-full border border-border hover:bg-accent">
           <Avatar className="h-9 w-9">
-            {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} />}
+            {user.avatarImageId && <AvatarImage src={user.avatarImageId} alt={user.username} />}
             <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
           </Avatar>
           {isAdmin && (
@@ -53,7 +51,7 @@ export function UserNav() {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-medium leading-none">{user.name}</p>
+              <p className="text-sm font-medium leading-none">{user.username}</p>
               {isAdmin && (
                 <Badge variant="outline" className="bg-primary/10 text-xs font-normal text-primary">
                   Admin
@@ -65,14 +63,7 @@ export function UserNav() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          {isOrginizer && (
-          <DropdownMenuItem asChild>
-            <Link href="/admin/dashboard" className="flex w-full items-center">
-              <Home className="mr-2 h-4 w-4" />
-              <span>Dashboard</span>
-            </Link>
-          </DropdownMenuItem>
-          )}
+         
            {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin" className="flex w-full items-center">

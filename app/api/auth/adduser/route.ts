@@ -6,16 +6,15 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const {
-      name,
+      username,
       email,
       phone,
-      avatarUrl,
-      role_id,
+      roleId,
       password
     } = body
 
     // Validate required fields
-    if (!name || !email || !role_id) {
+    if (!username || !email || !roleId) {
       return NextResponse.json(
         { error: "Name, email and role_id are required." },
         { status: 400 }
@@ -23,7 +22,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if email already exists
-    const existing = await prisma.user.findUnique({
+    const existing = await prisma.users.findUnique({
       where: { email },
     })
 
@@ -36,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     // Check role exists
     const role = await prisma.roleTable.findUnique({
-      where: { id: role_id },
+      where: { id: roleId },
     })
 
     if (!role) {
@@ -51,13 +50,12 @@ export async function POST(request: NextRequest) {
     const hashed = await hashPassword(finalPassword)
 
     // Create user
-    const newUser = await prisma.user.create({
+    const newUser = await prisma.users.create({
       data: {
-        name,
+        username,
         email,
         phone,
-        avatarUrl,
-        role: { connect: { id: role_id } },
+        role: { connect: { id: roleId } },
         password: hashed,
       },
       include: {

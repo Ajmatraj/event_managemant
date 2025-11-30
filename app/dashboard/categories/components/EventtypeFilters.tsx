@@ -2,17 +2,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Search, X } from 'lucide-react'
 
-interface CategoryFiltersProps {
+interface EventtypeFiltersProps {
   searchQuery: string
   onSearchChange: (query: string) => void
   onClearFilters: () => void
 }
 
-export function CategoryFilters({
+export function EventtypeFilters({
   searchQuery,
   onSearchChange,
   onClearFilters,
-}: CategoryFiltersProps) {
+}: EventtypeFiltersProps) {
   return (
     <div className="flex gap-2">
       <div className="relative flex-1">

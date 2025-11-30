@@ -3,205 +3,90 @@ import prisma from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
 
-// ✅ GET EVENT BY ID
-export async function GET(
-  _req: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  try {
-    const { id } = await context.params;
-    console.log(`🔍 Fetching event with ID: ${id}`);
 
-    const event = await prisma.event.findUnique({
-      where: { id },
-      include: {
-        category: { select: { id: true, name: true } },
-        organizer: { select: { id: true, name: true, email: true } },
-        bannerImage: { select: { id: true, image_url: true } },
-        promoVideo: { select: { id: true, video_url: true } },
-      },
-    });
-
-    if (!event) {
-      console.warn(`⚠️ No event found with ID: ${id}`);
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
-    }
-
-    console.log(`✅ Event found:`, event.title);
-    return NextResponse.json({ event }, { status: 200 });
-  } catch (error: any) {
-    console.error("💥 [GET_EVENT] Error:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
-      { status: 500 }
-    );
-  }
-}
-
-// ✅ UPDATE EVENT BY ID (Supports updating banner/video)
+// PUT /api/events/[id]
 export async function PUT(
   req: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  context: { params: { id: string } }
 ) {
   try {
-    const { id } = await context.params;
-    console.log(`✏️ Updating event: ${id}`);
+    const { id } = context.params;
 
-    // ---- AUTH CHECK ----
-    const session = await getSession();
-    if (!session?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    console.log(`📝 Updating event with ID: ${id}`);
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.id },
-      include: { role: true },
-    });
-
-    if (!user?.role || !["ADMIN", "ORGANIZER"].includes(user.role.role_name)) {
-      return NextResponse.json(
-        { error: "Only ADMIN or ORGANIZER can update events" },
-        { status: 403 }
-      );
-    }
-
-    // ---- FORM DATA ----
     const formData = await req.formData();
 
-    const clean = (val: any) =>
-      val === "" || val === "null" || val === null ? undefined : val;
+    // Extract fields
+    const title = formData.get("title") as string | null;
+    const shortSummary = formData.get("shortSummary") as string | null;
+    const fullDescription = formData.get("fullDescription") as string | null;
+    const date = formData.get("date") as string | null;
+    const location = formData.get("location") as string | null;
+    const eventTypeId = formData.get("eventTypeId") as string | null;
+    const isFeatured = formData.get("isFeatured") === "true";
 
-    const title = clean(formData.get("title"));
-    const description = clean(formData.get("description"));
-    const location = clean(formData.get("location"));
-    const start_date = clean(formData.get("start_date"));
-    const end_date = clean(formData.get("end_date"));
-    const status = clean(formData.get("status"));
-
-    const capacityRaw = formData.get("capacity");
-    const capacity =
-      capacityRaw && !isNaN(Number(capacityRaw))
-        ? Number(capacityRaw)
-        : undefined;
-
+    // File (optional)
     const bannerFile = formData.get("bannerImage") as File | null;
-    const promoFile = formData.get("promoVideo") as File | null;
 
-    // ---- GET EXISTING EVENT ----
+    // Check if event exists
     const existingEvent = await prisma.event.findUnique({
       where: { id },
-      include: {
-        bannerImage: true,
-        promoVideo: true,
-      },
     });
 
     if (!existingEvent) {
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Event not found" },
+        { status: 404 }
+      );
     }
 
-    let bannerImageId = existingEvent.banner_image_id;
-    let promoVideoId = existingEvent.promo_video_id;
+    let bannerImageId = existingEvent.bannerImageId;
 
-    // ----------------------------
-    //   🖼️ BANNER IMAGE UPDATE
-    // ----------------------------
-    if (bannerFile) {
-      if (!bannerFile.type.startsWith("image/")) {
-        return NextResponse.json(
-          { error: "Banner must be an image" },
-          { status: 400 }
-        );
-      }
+    // Upload new banner (optional)
+    if (bannerFile && bannerFile.size > 0) {
+      console.log("📤 Uploading updated banner image...");
 
-      console.log("📤 Uploading banner...");
       const buffer = Buffer.from(await bannerFile.arrayBuffer());
-      const upload = await uploadBufferToCloudinary(
+      const uploadRes = await uploadBufferToCloudinary(
         buffer,
         bannerFile.type,
         "event_banners"
       );
 
-      // Create new DB entry
-      const newBanner = await prisma.image.create({
-        data: {
-          image_url: upload.url,
-          image_type: "BANNER",
-        },
+      if (!uploadRes?.url)
+        throw new Error("Cloudinary did not return a URL.");
+
+      // Create new image entry
+      const newImage = await prisma.image.create({
+        data: { url: uploadRes.url },
       });
 
-      // Delete old banner from DB
-      if (existingEvent.banner_image_id) {
-        await prisma.image.delete({
-          where: { id: existingEvent.banner_image_id },
-        });
-      }
-
-      bannerImageId = newBanner.id;
+      bannerImageId = newImage.id;
     }
 
-    // ----------------------------
-    //   🎥 PROMO VIDEO UPDATE
-    // ----------------------------
-    if (promoFile) {
-      if (!promoFile.type.startsWith("video/")) {
-        return NextResponse.json(
-          { error: "Promo file must be a video" },
-          { status: 400 }
-        );
-      }
-
-      console.log("📤 Uploading promo video...");
-      const buffer = Buffer.from(await promoFile.arrayBuffer());
-      const upload = await uploadBufferToCloudinary(
-        buffer,
-        promoFile.type,
-        "event_videos"
-      );
-
-      // Create new DB video
-      const newVideo = await prisma.video.create({
-        data: {
-          video_url: upload.url,
-          video_type: "PROMO",
-        },
-      });
-
-      // Delete old promo video from DB
-      if (existingEvent.promo_video_id) {
-        await prisma.video.delete({
-          where: { id: existingEvent.promo_video_id },
-        });
-      }
-
-      promoVideoId = newVideo.id;
-    }
-
-    // ----------------------------
-    //     📌 UPDATE THE EVENT
-    // ----------------------------
+    // Update event
     const updatedEvent = await prisma.event.update({
       where: { id },
       data: {
         title: title ?? existingEvent.title,
-        description: description ?? existingEvent.description,
+        shortSummary: shortSummary ?? existingEvent.shortSummary,
+        fullDescription: fullDescription ?? existingEvent.fullDescription,
+        date: date ? new Date(date) : existingEvent.date,
         location: location ?? existingEvent.location,
-        start_date: start_date
-          ? new Date(start_date)
-          : existingEvent.start_date,
-        end_date: end_date ? new Date(end_date) : existingEvent.end_date,
-        capacity: capacity ?? existingEvent.capacity,
-        status: status ?? existingEvent.status,
-        banner_image_id: bannerImageId,
-        promo_video_id: promoVideoId,
+        eventTypeId: eventTypeId ?? existingEvent.eventTypeId,
+        bannerImageId,
+        isFeatured,
       },
       include: {
         bannerImage: true,
-        promoVideo: true,
+        images: true,
+        eventType: true,
+        user: true,
       },
     });
 
-    console.log(`✅ Event ${id} updated successfully.`);
+    console.log("✅ Event updated:", updatedEvent.id);
+
     return NextResponse.json(
       { message: "Event updated successfully", event: updatedEvent },
       { status: 200 }
@@ -216,67 +101,38 @@ export async function PUT(
 }
 
 
-// ✅ DELETE EVENT BY ID
-export async function DELETE(_req: NextRequest, context: { params: Promise<{ id: string }> }) {
+// GET /api/events/[id]
+export async function GET(
+  _req: NextRequest,
+  context: { params: { id: string } }
+) {
   try {
-    const { id } = await context.params;
-    console.log(`🗑️ Deleting event with ID: ${id}`);
-
-    const session = await getSession();
-    if (!session?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const user = await prisma.user.findUnique({
-      where: { id: session.id },
-      include: { role: true },
-    });
-
-    if (!user?.role || !["ADMIN", "ORGANIZER"].includes(user.role.role_name)) {
-      return NextResponse.json({ error: "Only ADMIN or ORGANIZER can delete events" }, { status: 403 });
-    }
+    const { id } = context.params;
+    console.log(`🔍 Fetching event with ID: ${id}`);
 
     const event = await prisma.event.findUnique({
       where: { id },
       include: {
-        tickets: {
-          include: { payment: true },
-        },
+        bannerImage: true,
+        images: true,
+        eventType: true,
+        user: true,
       },
     });
 
     if (!event) {
-      return NextResponse.json({ error: "Event not found" }, { status: 404 });
+      console.warn(`⚠️ No event found with ID: ${id}`);
+      return NextResponse.json(
+        { error: "Event not found" },
+        { status: 404 }
+      );
     }
 
-    // 1️⃣ Delete payments first
-    await prisma.payment.deleteMany({
-      where: {
-        ticket: {
-          event_id: id,
-        },
-      },
-    });
+    console.log(`✅ Event found: ${event.title}`);
+    return NextResponse.json({ event }, { status: 200 });
 
-    // 2️⃣ Delete tickets linked to this event
-    await prisma.ticket.deleteMany({
-      where: { event_id: id },
-    });
-
-    // 3️⃣ Delete feedback, surveys, sponsorships, etc., if they exist
-    await prisma.feedback.deleteMany({ where: { event_id: id } });
-    await prisma.survey.deleteMany({ where: { event_id: id } });
-    await prisma.notification.deleteMany({ where: { event_id: id } });
-    await prisma.sponsorship.deleteMany({ where: { event_id: id } });
-    await prisma.advertisement.deleteMany({ where: { event_id: id } });
-
-    // 4️⃣ Finally delete the event
-    await prisma.event.delete({ where: { id } });
-
-    console.log(`✅ Event deleted successfully: ${id}`);
-    return NextResponse.json({ message: "Event deleted successfully" }, { status: 200 });
   } catch (error: any) {
-    console.error("💥 [DELETE_EVENT] Error:", error);
+    console.error("💥 [GET_EVENT] Error:", error);
     return NextResponse.json(
       { error: "Internal Server Error", details: error.message },
       { status: 500 }
@@ -285,3 +141,70 @@ export async function DELETE(_req: NextRequest, context: { params: Promise<{ id:
 }
 
 
+// DELETE /api/events/[id]
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: { id: string } }
+) {
+  try {
+    const { id } = context.params;
+    console.log(`🗑️ Deleting event with ID: ${id}`);
+
+    // Check if event exists
+    const existingEvent = await prisma.event.findUnique({
+      where: { id },
+      include: {
+        bannerImage: true,
+        images: true,
+      },
+    });
+
+    if (!existingEvent) {
+      return NextResponse.json(
+        { error: "Event not found" },
+        { status: 404 }
+      );
+    }
+
+    // 🚮 Delete banner image entry (DB only)
+    if (existingEvent.bannerImageId) {
+      await prisma.image.delete({
+        where: { id: existingEvent.bannerImageId },
+      });
+      console.log("🖼️ Banner image deleted (DB)");
+    }
+
+    // 🚮 Delete additional event images
+    if (existingEvent.images.length > 0) {
+      const imageIds = existingEvent.images.map((img) => img.id);
+
+      await prisma.image.deleteMany({
+        where: { id: { in: imageIds } },
+      });
+
+      console.log("🖼️ Event images deleted (DB)");
+    }
+
+    // 🚮 Delete Event
+    await prisma.event.delete({
+      where: { id },
+    });
+
+    console.log("✅ Event deleted successfully");
+
+    return NextResponse.json(
+      { message: "Event deleted successfully" },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    console.error("💥 [DELETE_EVENT] Error:", error);
+
+    return NextResponse.json(
+      {
+        error: "Internal Server Error",
+        details: error.message,
+      },
+      { status: 500 }
+    );
+  }
+};

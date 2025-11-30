@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { User, Lock, Smartphone } from 'lucide-react'
+import { User, Lock, Smartphone, Settings } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import UserInfoSection from './components/UserInfoSection'
 import TicketBookingsSection from './components/TicketBookingsSection'
@@ -12,11 +12,11 @@ import { toast, ToastContainer } from 'react-toastify'
 
 interface UserProfile {
   id: string
-  name: string
+  username: string
   email: string
   phone?: string | null
   createdAt?: string
-  avatarImage?: {
+  avatarImageId?: {
     image_url: string
   }
   role?: {
@@ -85,14 +85,11 @@ export default function ProfilePage() {
                 <User size={18} />
                 <span className="hidden sm:inline">Profile</span>
               </TabsTrigger>
-              <TabsTrigger value="tickets" className="flex items-center gap-2">
-                <Smartphone size={18} />
-                <span className="hidden sm:inline">My Tickets</span>
-              </TabsTrigger>
+
               <TabsTrigger value="security" className="flex items-center gap-2">
-                <Lock size={18} />
-                <span className="hidden sm:inline">Security</span>
+                <Settings size={18} />
               </TabsTrigger>
+              
             </TabsList>
 
             {/* Profile Tab */}

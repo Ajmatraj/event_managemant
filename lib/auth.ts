@@ -1,6 +1,6 @@
 import { jwtVerify, SignJWT } from "jose"
 import { cookies } from "next/headers"
-import type { User } from "@prisma/client"
+import type { Users } from "@prisma/client"
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key"
 const secretKey = new TextEncoder().encode(JWT_SECRET)
@@ -51,9 +51,9 @@ export async function getSession() {
   }
 }
 
-export type UserWithoutPassword = Omit<User, "password">
+export type UserWithoutPassword = Omit<Users, "password">
 
-export function sanitizeUser(user: User): UserWithoutPassword {
+export function sanitizeUser(user: Users): UserWithoutPassword {
   const { password, ...userWithoutPassword } = user
   return userWithoutPassword
 }

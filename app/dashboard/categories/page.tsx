@@ -11,11 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { CategoriesTable } from './components/CategoriesTable'
-import { CategoryForm } from './components/CategoryForm'
-import { CategoryFilters } from './components/CategoryFilters'
 import { Plus, Search, AlertTriangle } from 'lucide-react'
 import { ToastContainer, toast } from 'react-toastify';
+import { EventtypeForm } from './components/EventtypeForm'
+import { EventtypeTable } from './components/EventtypeTable'
 
 interface Category {
   id: string
@@ -24,29 +23,35 @@ interface Category {
 }
 
 export default function CategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [filteredCategories, setFilteredCategories] = useState<Category[]>([])
+  const [eventtype, setEventtype] = useState<Category[]>([])
+  const [filteredEventType, setFilteredEventtype] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
+  const [selectedEventtype, setSelectedEventtype] = useState<Category | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Fetch categories
+  // Fetch eventtype
   useEffect(() => {
     const fetchCategories = async () => {
       try {
         setLoading(true)
-        const response = await fetch('http://localhost:3000/api/category')
+        const response = await fetch('http://localhost:3000/api/eventtype')
         const data = await response.json()
-        const categoryList = data.categories || []
-        setCategories(categoryList)
-        setFilteredCategories(categoryList)
+        // API may return different property names; handle variations
+        const rawList = data.eventTypes || data.eventtype || data.event_types || data || []
+        // Ensure each item has a description to avoid runtime errors when filtering
+        const categoryList = Array.isArray(rawList)
+          ? rawList.map((c: any) => ({ id: c.id, name: c.name, description: c.description || '' }))
+          : []
+
+        setEventtype(categoryList)
+        setFilteredEventtype(categoryList)
       } catch (error) {
-        console.error('Error fetching categories:', error)
+        console.error('Error fetching eventtype:', error)
       } finally {
         setLoading(false)
       }
@@ -55,18 +60,18 @@ export default function CategoriesPage() {
     fetchCategories()
   }, [])
 
-  // Filter categories based on search
+  // Filter eventtype based on search
   useEffect(() => {
-    const filtered = categories.filter((cat) =>
-      cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cat.description.toLowerCase().includes(searchQuery.toLowerCase())
+    const q = searchQuery.toLowerCase()
+    const filtered = eventtype.filter((cat) =>
+      (cat?.name || '').toLowerCase().includes(q)
     )
-    setFilteredCategories(filtered)
-  }, [searchQuery, categories])
+    setFilteredEventtype(filtered)
+  }, [searchQuery, eventtype])
 
-  const handleAddCategory = async (formData: { name: string; description: string }) => {
+  const handleAddEventtype = async (formData: { name: string; }) => {
     try {
-      const response = await fetch('http://localhost:3000/api/category', {
+      const response = await fetch('http://localhost:3000/api/eventtype', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -76,22 +81,27 @@ export default function CategoriesPage() {
 
       if (response.ok) {
         const newCategory = await response.json()
-        setCategories([...categories, newCategory.category])
+        // Normalize response: API may return { category } or { eventType } or the created object directly
+        const created = newCategory?.category || newCategory?.eventType || newCategory?.event_type || newCategory || null
+        const normalized = created
+          ? { id: created.id, name: created.name, description: created.description || '' }
+          : null
+        if (normalized) setEventtype((prev) => [...prev, normalized])
         setIsAddDialogOpen(false)
-        toast.success('Category created successfully!')
+        toast.success('event type created successfully!')
       }
     } catch (error) {
-      console.error('Error creating category:', error)
-      toast.error('Failed to create category')
+      console.error('Error creating event type:', error)
+      toast.error('Failed to create event type')
     }
   }
 
-  const handleUpdateCategory = async (formData: { name: string; description: string }) => {
-    if (!selectedCategory) return
+  const handleUpdateEventtype = async (formData: { name: string; description: string }) => {
+    if (!selectedEventtype) return
 
     try {
       const response = await fetch(
-        `http://localhost:3000/api/category/${selectedCategory.id}`,
+        `http://localhost:3000/api/eventtype/${selectedEventtype.id}`,
         {
           method: 'PUT',
           headers: {
@@ -102,14 +112,16 @@ export default function CategoriesPage() {
       )
 
       if (response.ok) {
-        const updatedCategory = await response.json()
-        setCategories(
-          categories.map((cat) =>
-            cat.id === selectedCategory.id ? updatedCategory.category : cat
+          const updatedCategory = await response.json()
+          const updated = updatedCategory?.category || updatedCategory?.eventType || updatedCategory?.event_type || updatedCategory || null
+          const normalized = updated
+            ? { id: updated.id, name: updated.name, description: updated.description || '' }
+            : null
+          setEventtype(
+            eventtype.map((cat) => (cat.id === selectedEventtype.id ? (normalized || cat) : cat))
           )
-        )
         setIsEditDialogOpen(false)
-        setSelectedCategory(null)
+        setSelectedEventtype(null)
         toast.success('Category updated successfully!')
       }
     } catch (error) {
@@ -118,14 +130,14 @@ export default function CategoriesPage() {
     }
   }
 
-  const handleDeleteCategory = async () => {
-    if (!selectedCategory) return;
+  const handleDeleteEventtype = async () => {
+    if (!selectedEventtype) return;
 
     try {
       setIsDeleting(true);
 
       const response = await fetch(
-        `http://localhost:3000/api/category/${selectedCategory.id}`,
+        `http://localhost:3000/api/eventtype/${selectedEventtype.id}`,
         { method: "DELETE" }
       );
 
@@ -138,12 +150,12 @@ export default function CategoriesPage() {
       }
 
       // Success
-      setCategories((prev) =>
-        prev.filter((cat) => cat.id !== selectedCategory.id)
+      setEventtype((prev) =>
+        prev.filter((cat) => cat.id !== selectedEventtype.id)
       );
 
       setIsDeleteDialogOpen(false);
-      setSelectedCategory(null);
+      setSelectedEventtype(null);
 
       toast.success("Category deleted successfully!");
     } catch (error) {
@@ -155,17 +167,17 @@ export default function CategoriesPage() {
   };
 
   const handleViewCategory = (category: Category) => {
-    setSelectedCategory(category)
+    setSelectedEventtype(category)
     setIsViewDialogOpen(true)
   }
 
   const handleEditCategory = (category: Category) => {
-    setSelectedCategory(category)
+    setSelectedEventtype(category)
     setIsEditDialogOpen(true)
   }
 
   const handleConfirmDelete = (category: Category) => {
-    setSelectedCategory(category)
+    setSelectedEventtype(category)
     setIsDeleteDialogOpen(true)
   }
 
@@ -180,9 +192,9 @@ export default function CategoriesPage() {
         <div className="mx-auto max-w-7xl">
           {/* Header */}
           <div className="mb-8">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Categories Management</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Event types Management</h1>
             <p className="mt-2 text-sm sm:text-base text-muted-foreground">
-              Create, update, and manage event categories
+              Create, update, and manage event eventtype
             </p>
           </div>
 
@@ -193,7 +205,7 @@ export default function CategoriesPage() {
               className="bg-primary hover:bg-primary/90"
             >
               <Plus className="mr-2 h-4 w-4" />
-              Add Category
+              Add Event types
             </Button>
           </div>
 
@@ -220,8 +232,8 @@ export default function CategoriesPage() {
           </Card>
 
           {/* Categories Table */}
-          <CategoriesTable
-            categories={filteredCategories}
+          <EventtypeTable
+            eventtype={filteredEventType}
             loading={loading}
             onView={handleViewCategory}
             onEdit={handleEditCategory}
@@ -238,25 +250,25 @@ export default function CategoriesPage() {
                 Create a new event category for your platform
               </DialogDescription>
             </DialogHeader>
-            <CategoryForm onSubmit={handleAddCategory} />
+            <EventtypeForm onSubmit={handleAddEventtype} />
           </DialogContent>
         </Dialog>
 
-        {/* Edit Category Dialog */}
+        {/* Edit event type Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
           <DialogContent className="max-w-md mx-auto">
             <DialogHeader>
-              <DialogTitle>Edit Category</DialogTitle>
+              <DialogTitle>Edit event Type</DialogTitle>
               <DialogDescription>
-                Update the category details
+                Update the event type details
               </DialogDescription>
             </DialogHeader>
-            {selectedCategory && (
-              <CategoryForm
-                onSubmit={handleUpdateCategory}
+            {selectedEventtype && (
+              <EventtypeForm
+                onSubmit={handleUpdateEventtype}
                 initialData={{
-                  name: selectedCategory.name,
-                  description: selectedCategory.description,
+                  name: selectedEventtype.name,
+                  description: selectedEventtype.description,
                 }}
                 isEditing
               />
@@ -268,23 +280,23 @@ export default function CategoriesPage() {
         <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
           <DialogContent className="max-w-lg mx-auto">
             <DialogHeader>
-              <DialogTitle className="text-foreground">{selectedCategory?.name}</DialogTitle>
+              <DialogTitle className="text-foreground">{selectedEventtype?.name}</DialogTitle>
               <DialogDescription>
-                Category ID: {selectedCategory?.id}
+                Event Type : {selectedEventtype?.name}
               </DialogDescription>
             </DialogHeader>
-            {selectedCategory && (
+            {selectedEventtype && (
               <div className="space-y-4">
                 <div>
                   <h3 className="font-semibold text-foreground">Description</h3>
-                  <p className="mt-2 text-sm text-muted-foreground">{selectedCategory.description}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">{selectedEventtype.description}</p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 pt-4">
                   <Button
                     variant="outline"
                     onClick={() => {
                       setIsViewDialogOpen(false)
-                      handleEditCategory(selectedCategory)
+                      handleEditCategory(selectedEventtype)
                     }}
                     className="w-full sm:w-auto"
                   >
@@ -294,7 +306,7 @@ export default function CategoriesPage() {
                     variant="destructive"
                     onClick={() => {
                       setIsViewDialogOpen(false)
-                      handleConfirmDelete(selectedCategory)
+                      handleConfirmDelete(selectedEventtype)
                     }}
                     className="w-full sm:w-auto"
                   >
@@ -319,7 +331,7 @@ export default function CategoriesPage() {
                 </div>
               </div>
               <DialogDescription className="mt-4">
-                Are you sure you want to delete <span className="font-semibold text-foreground">"{selectedCategory?.name}"</span>? This action cannot be undone.
+                Are you sure you want to delete <span className="font-semibold text-foreground">"{selectedEventtype?.name}"</span>? This action cannot be undone.
               </DialogDescription>
             </DialogHeader>
             <div className="flex flex-col-reverse sm:flex-row gap-2 pt-4">
@@ -333,7 +345,7 @@ export default function CategoriesPage() {
               </Button>
               <Button
                 variant="destructive"
-                onClick={handleDeleteCategory}
+                onClick={handleDeleteEventtype}
                 disabled={isDeleting}
                 className="w-full sm:w-auto"
               >

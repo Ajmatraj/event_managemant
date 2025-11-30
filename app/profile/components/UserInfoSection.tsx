@@ -10,11 +10,11 @@ import { toast } from 'react-toastify'
 
 interface UserProfile {
   id: string
-  name: string
+  username: string
   email: string
   phone?: string | null
   createdAt?: string
-  avatarImage?: {
+  avatarImageId?: {
     image_url: string
   }
   role?: {
@@ -35,7 +35,7 @@ export default function UserInfoSection({ user, onUserUpdate }: UserInfoSectionP
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [editData, setEditData] = useState({
-    name: user.name,
+    name: user.username,
     email: user.email,
     phone: user.phone || '',
     avatarFile: null as File | null
@@ -109,7 +109,7 @@ export default function UserInfoSection({ user, onUserUpdate }: UserInfoSectionP
 
   const handleCancel = () => {
     setEditData({
-      name: user.name,
+      name: user.username,
       email: user.email,
       phone: user.phone || '',
       avatarFile: null
@@ -127,10 +127,10 @@ export default function UserInfoSection({ user, onUserUpdate }: UserInfoSectionP
           <div className="relative">
             <Avatar className="w-32 h-32 border-4 border-blue-500 shadow-lg">
               <AvatarImage 
-                src={avatarPreview || user.avatarImage?.image_url || "/placeholder.svg"} 
-                alt={user.name} 
+                src={avatarPreview || user.avatarImageId?.image_url || "/placeholder.svg"} 
+                alt={user.username} 
               />
-              <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              <AvatarFallback>{(user.username ?? '').split(' ').map(n => n[0]).join('')}</AvatarFallback>
             </Avatar>
             {isEditing && (
               <button 
@@ -144,7 +144,7 @@ export default function UserInfoSection({ user, onUserUpdate }: UserInfoSectionP
 
           {/* User Info */}
           <div className="flex-1 min-w-0">
-            <h2 className="text-3xl font-bold text-white mb-2 break-words">{user.name}</h2>
+            <h2 className="text-3xl font-bold text-white mb-2 break-words">{user.username}</h2>
             <div className="flex flex-wrap gap-4 text-sm text-slate-300">
               <div className="flex items-center gap-2 break-all">
                 <Mail size={16} className="text-blue-400 flex-shrink-0" />
@@ -190,10 +190,10 @@ export default function UserInfoSection({ user, onUserUpdate }: UserInfoSectionP
               <div className="flex items-center gap-4">
                 <Avatar className="w-20 h-20 border-2 border-blue-500">
                   <AvatarImage 
-                    src={avatarPreview || user.avatarImage?.image_url || "/placeholder.svg"} 
+                    src={avatarPreview || user.avatarImageId?.image_url || "/placeholder.svg"} 
                     alt="Avatar preview" 
                   />
-                  <AvatarFallback>{user.name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                  <AvatarFallback>{(user.username ?? '').split(' ').map(n => n[0]).join('')}</AvatarFallback>
                 </Avatar>
                 <div>
                   <input

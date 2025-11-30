@@ -40,22 +40,22 @@ export function EventsTable({ events, onEdit, onDelete, onView, onManageTickets 
               <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Description</th>
               <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Type</th>
               <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Location</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Date Range</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Capacity</th>
+              <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Date</th>
               <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Status</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Media</th>
-              <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Tickets</th>
               <th className="px-6 py-3 text-left text-sm font-semibold text-foreground">Actions</th>
             </tr>
           </thead>
+
           <tbody className="divide-y divide-border">
             {events.map((event) => (
               <tr key={event.id} className="hover:bg-muted/50 transition-colors">
+
+                {/* Image */}
                 <td className="px-6 py-4">
-                  <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center overflow-hidden">
+                  <div className="w-16 h-16 bg-muted rounded-md overflow-hidden flex items-center justify-center">
                     {event.bannerImage ? (
                       <img
-                        src={event.bannerImage || "/placeholder.svg"}
+                        src={event.bannerImage}
                         alt={event.title}
                         className="w-full h-full object-cover"
                       />
@@ -64,101 +64,69 @@ export function EventsTable({ events, onEdit, onDelete, onView, onManageTickets 
                     )}
                   </div>
                 </td>
+
+                {/* Title */}
                 <td className="px-6 py-4">
-                  <div className="font-medium text-foreground">{event.title}</div>
+                  <div className="font-medium">{event.title}</div>
                 </td>
+
+                {/* Description (Updated) */}
                 <td className="px-6 py-4">
-                  <div className="text-sm text-muted-foreground max-w-xs line-clamp-2">{event.description}</div>
-                </td>
-                <td className="px-6 py-4 text-sm text-foreground">{event.eventType}</td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-2 text-sm text-foreground">
-                    <MapPin className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    <span className="truncate">{event.location}</span>
+                  <div className="text-sm text-muted-foreground max-w-xs line-clamp-2">
+                    {event.shortSummary}
                   </div>
                 </td>
+
+                {/* Type */}
+                <td className="px-6 py-4 text-sm">{event.eventType}</td>
+
+                {/* Location */}
                 <td className="px-6 py-4">
-                  <div className="flex items-center gap-2 text-sm text-foreground">
-                    <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                    <div>
-                      <div>{formatDate(event.startDate)}</div>
-                      <div className="text-xs text-muted-foreground">{formatDate(event.endDate)}</div>
-                    </div>
+                  <div className="flex items-center gap-2 text-sm">
+                    <MapPin className="w-4 h-4 text-muted-foreground" />
+                    <span>{event.location}</span>
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm text-foreground">{event.capacity}</td>
+
+                {/* Date */}
                 <td className="px-6 py-4">
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-sm font-medium ${statusColors[event.status] || "bg-gray-100 text-gray-800"}`}
-                  >
+                  <div className="flex items-center gap-2 text-sm">
+                    <Calendar className="w-4 h-4 text-muted-foreground" />
+                    {formatDate(event.date)}
+                  </div>
+                </td>
+
+                {/* Status */}
+                <td className="px-6 py-4">
+                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${statusColors[event.status]}`}>
                     {event.status}
                   </span>
                 </td>
+
+                {/* Actions */}
                 <td className="px-6 py-4">
                   <div className="flex gap-2">
-                    {event.bannerImage && (
-                      <div className="flex items-center gap-1 text-xs bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded">
-                        <ImageIcon className="w-3 h-3" />
-                        Image
-                      </div>
-                    )}
-                    {event.promoVideo && (
-                      <div className="flex items-center gap-1 text-xs bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 px-2 py-1 rounded">
-                        <Video className="w-3 h-3" />
-                        Video
-                      </div>
-                    )}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onManageTickets(event)}
-                    className="gap-1"
-                    title="Manage ticket types"
-                  >
-                    <Ticket className="w-4 h-4" />
-                    Tickets
-                  </Button>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onView(event)}
-                      className="gap-1"
-                      title="View event details"
-                    >
+                    <Button size="sm" variant="outline" onClick={() => onView(event)}>
                       <Eye className="w-4 h-4" />
                       View
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onEdit(event)}
-                      className="gap-1"
-                      title="Edit event"
-                    >
+
+                    <Button size="sm" variant="outline" onClick={() => onEdit(event)}>
                       <Edit2 className="w-4 h-4" />
                       Edit
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => onDelete(event.id)}
-                      className="gap-1"
-                      title="Delete event"
-                    >
+
+                    <Button size="sm" variant="destructive" onClick={() => onDelete(event.id)}>
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </Button>
                   </div>
                 </td>
+
               </tr>
             ))}
           </tbody>
+
         </table>
       </div>
     </div>

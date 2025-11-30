@@ -16,33 +16,33 @@ interface Category {
   description: string
 }
 
-interface CategoriesTableProps {
-  categories: Category[]
+interface EventtypeTableProps {
+  eventtype: Category[]
   loading: boolean
   onView: (category: Category) => void
   onEdit: (category: Category) => void
   onDelete: (category: Category) => void
 }
 
-export function CategoriesTable({
-  categories,
+export function EventtypeTable({
+  eventtype,
   loading,
   onView,
   onEdit,
   onDelete,
-}: CategoriesTableProps) {
+}: EventtypeTableProps) {
   if (loading) {
     return (
       <Card className="border-border bg-card p-8 text-center">
-        <p className="text-muted-foreground">Loading categories...</p>
+        <p className="text-muted-foreground">Loading eventtype...</p>
       </Card>
     )
   }
 
-  if (categories.length === 0) {
+  if (eventtype.length === 0) {
     return (
       <Card className="border-border bg-card p-8 text-center">
-        <p className="text-muted-foreground">No categories found</p>
+        <p className="text-muted-foreground">No eventtype found</p>
       </Card>
     )
   }
@@ -59,7 +59,7 @@ export function CategoriesTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map((category) => (
+            {eventtype.map((category) => (
               <TableRow key={category.id} className="border-border hover:bg-muted/50">
                 <TableCell className="font-medium text-foreground">{category.name}</TableCell>
                 <TableCell className="max-w-xs truncate text-muted-foreground hidden sm:table-cell">

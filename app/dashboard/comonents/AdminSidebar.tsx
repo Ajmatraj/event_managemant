@@ -10,9 +10,9 @@ interface AdminSidebarProps {
 
 export default function AdminSidebar({ isOpen = true, onClose }: AdminSidebarProps) {
   const menuItems = [
-    { href: "/admin", label: "Dashboard", icon: BarChart3 },
+    { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
     { href: "/dashboard/users", label: "Users", icon: Users },
-    { href: "/dashboard/categories", label: "Categories", icon: Users },
+    { href: "/dashboard/categories", label: "Event Types", icon: Users },
     { href: "/dashboard/eventmanagement", label: "Event", icon: HomeIcon },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ]

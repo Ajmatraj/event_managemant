@@ -1,37 +1,44 @@
-"use client"
+"use client";
 
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
-import { Search, Filter, X } from "lucide-react"
-import type { Category } from "../page"
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Search, Filter, X } from "lucide-react";
+import { EventType } from "@prisma/client";
 
 interface EventFiltersProps {
   filters: {
-    status: string
-    eventType: string
-    searchTerm: string
-  }
-  categories: Category[]
+    status: string;
+    eventType: string;
+    searchTerm: string;
+  };
+  eventtype: EventType[];
   onFiltersChange: (filters: {
-    status: string
-    eventType: string
-    searchTerm: string
-  }) => void
+    status: string;
+    eventType: string;
+    searchTerm: string;
+  }) => void;
 }
 
-export function EventFilters({ filters, onFiltersChange, categories }: EventFiltersProps) {
-  const uniqueEventTypes = [...new Set(categories.map((cat) => cat.name))]
+export function EventFilters({ filters, onFiltersChange, eventtype }: EventFiltersProps) {
+  // Build unique event types
+  const uniqueEventTypes = Array.from(
+    new Map(eventtype.map((t) => [t.id, t]))
+      .values()
+  );
 
   const handleClearFilters = () => {
     onFiltersChange({
       status: "ALL",
       eventType: "ALL",
       searchTerm: "",
-    })
-  }
+    });
+  };
 
-  const hasActiveFilters = filters.status !== "ALL" || filters.eventType !== "ALL" || filters.searchTerm !== ""
+  const hasActiveFilters =
+    filters.status !== "ALL" ||
+    filters.eventType !== "ALL" ||
+    filters.searchTerm !== "";
 
   return (
     <div className="bg-card border border-border rounded-lg p-6 space-y-4 shadow-lg">
@@ -42,6 +49,7 @@ export function EventFilters({ filters, onFiltersChange, categories }: EventFilt
           </div>
           <h2 className="text-lg font-semibold text-foreground">Filters</h2>
         </div>
+
         {hasActiveFilters && (
           <Button
             variant="ghost"
@@ -72,16 +80,14 @@ export function EventFilters({ filters, onFiltersChange, categories }: EventFilt
           />
         </div>
 
-        {/* Status Filter */}
+        {/* Status */}
         <div className="space-y-2">
-          <Label htmlFor="status-filter" className="font-medium text-foreground">
-            Status
-          </Label>
+          <Label htmlFor="status-filter" className="font-medium text-foreground">Status</Label>
           <select
             id="status-filter"
             value={filters.status}
             onChange={(e) => onFiltersChange({ ...filters, status: e.target.value })}
-            className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+            className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:border-primary focus:ring-primary transition-colors"
           >
             <option value="ALL">All Statuses</option>
             <option value="UPCOMING">Upcoming</option>
@@ -91,7 +97,7 @@ export function EventFilters({ filters, onFiltersChange, categories }: EventFilt
           </select>
         </div>
 
-        {/* Event Type Filter */}
+        {/* Event Type */}
         <div className="space-y-2">
           <Label htmlFor="type-filter" className="font-medium text-foreground">
             Event Categories
@@ -100,17 +106,18 @@ export function EventFilters({ filters, onFiltersChange, categories }: EventFilt
             id="type-filter"
             value={filters.eventType}
             onChange={(e) => onFiltersChange({ ...filters, eventType: e.target.value })}
-            className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+            className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:border-primary focus:ring-primary transition-colors"
           >
             <option value="ALL">All categories</option>
+
             {uniqueEventTypes.map((type) => (
-              <option key={type} value={type}>
-                {type}
+              <option key={type.id} value={type.id}>
+                {type.name}
               </option>
             ))}
           </select>
         </div>
       </div>
     </div>
-  )
+  );
 }
