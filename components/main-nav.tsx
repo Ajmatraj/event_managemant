@@ -26,6 +26,13 @@ export function MainNav() {
     },
     
     {
+      href: "/contact",
+      label: "Contact",
+      active: pathname === "/",
+      public: true,
+    },
+    
+    {
       href: "/admin",
       label: "Admin",
       active: pathname === "/admin",
