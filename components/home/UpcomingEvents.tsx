@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Users, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 // TYPES
 interface Category {
@@ -27,6 +28,7 @@ export default function UpcomingEvents() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const route = useRouter();
 
   // Framer Motion Variants
   const containerVariants = {
@@ -180,7 +182,9 @@ export default function UpcomingEvents() {
                 </div>
 
                 {/* CTA */}
-                <Button className="w-full py-2 font-semibold rounded-lg">
+                <Button
+                onClick={()=>{route.push(`/eventdetails/${event.id}`)}}
+                className="w-full py-2 font-semibold rounded-lg">
                   <Ticket className="w-4 h-4 mr-2" />
                   Get Tickets
                 </Button>

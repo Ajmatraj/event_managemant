@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useParams, useRouter } from "next/navigation"
 import { useAuth } from '@/context/auth-context'
 import { toast, ToastContainer } from "react-toastify"
+import { ReviewSection } from "./componets/ReviewSection"
 
 const EventDetails = () => {
   const { id } = useParams()
@@ -179,7 +180,9 @@ const EventDetails = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2">
               <EventDetailsInfo event={event} />
+               <ReviewSection eventId={id as string} />
             </div>
+
 
             <div>
               <div className="space-y-4">

@@ -248,8 +248,8 @@ model Survey {
   id           String   @id @default(uuid())
   event_id     String
   user_id      String
-  question     String
-  response     String?
+  rating       Int
+  comment      String?
   submitted_at DateTime @default(now())
 
   event Event @relation(fields: [event_id], references: [id])

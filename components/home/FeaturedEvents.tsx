@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Calendar, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 
 interface Event {
     id: string;
@@ -17,6 +18,7 @@ interface Event {
 export default function EventGrid() {
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
+  const route = useRouter();
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -139,7 +141,9 @@ export default function EventGrid() {
                       </span>
                     </div>
 
-                    <Button className="px-4 py-2 font-semibold rounded-lg">
+                    <Button
+                    onClick={()=>{route.push(`/eventdetails/${event.id}`)}}
+                    className="px-4 py-2 font-semibold rounded-lg">
                       Get Tickets
                     </Button>
                   </div>
