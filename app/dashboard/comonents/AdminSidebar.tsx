@@ -19,6 +19,7 @@ export default function AdminSidebar({ isOpen = true, onClose }: AdminSidebarPro
     { href: "/dashboard/categories", label: "Categories", icon: CopySlash },
     { href: "/dashboard/eventmanagement", label: "Event", icon: HomeIcon },
     { href: "/dashboard/ticketmanagement", label: "Tickets", icon: Ticket },
+    { href: "/dashboard/contact", label: "Contacts", icon: Ticket },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ]
 

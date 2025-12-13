@@ -4,6 +4,7 @@ import type React from "react"
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { Mail, Phone, MapPin, Send, CheckCircle, Clock, Globe } from "lucide-react"
+import { toast, ToastContainer } from "react-toastify"
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -11,7 +12,7 @@ export default function ContactPage() {
     lastName: "",
     email: "",
     phone: "",
-    eventType: "",
+    inquiryType: "",
     subject: "",
     message: "",
   })
@@ -76,27 +77,55 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-
-    setSubmitted(true)
-    setIsLoading(false)
-
-    setTimeout(() => {
-      setFormData({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        eventType: "",
-        subject: "",
-        message: "",
+    // Simulate API call
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          firstname: formData.firstName,
+          lastname: formData.lastName,
+          email: formData.email,
+          inquryType: formData.inquiryType,
+          subject: formData.subject,
+          message: formData.message,
+        }),
       })
-      setSubmitted(false)
-    }, 3000)
+      
+      if (response.ok) {
+        setSubmitted(true)
+        setFormData({
+          firstName: "",
+          lastName: "",
+          email: "",
+          phone: "",
+          inquiryType: "",
+          subject: "",
+          message: "",
+        })
+      }
+
+      toast.success("Your message has been sent successfully!")
+
+      setTimeout(() => {
+        setSubmitted(false)
+      }
+      , 5000)
+      
+    } catch (error) {
+      console.error("Error submitting contact form:", error)
+      toast.error("Failed to send your message. Please try again later.")
+    } finally {
+      setIsLoading(false)
+
+    }
   }
 
   return (
+    <>
+    <ToastContainer />
     <main className="bg-background text-foreground">
       {/* Hero Section */}
       <section className="relative w-full min-h-96 flex flex-col items-center justify-center text-center py-20 px-4 sm:px-6 overflow-hidden">
@@ -342,13 +371,13 @@ export default function ContactPage() {
               {/* Event Type and Subject */}
               <motion.div variants={itemVariants} className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
-                  <label htmlFor="eventType" className="block text-sm font-semibold mb-2 text-foreground">
+                  <label htmlFor="inquiryType" className="block text-sm font-semibold mb-2 text-foreground">
                     Inquiry Type <span className="text-green-400">*</span>
                   </label>
                   <select
-                    id="eventType"
-                    name="eventType"
-                    value={formData.eventType}
+                    id="inquiryType"
+                    name="inquiryType"
+                    value={formData.inquiryType}
                     onChange={handleChange}
                     required
                     className="w-full px-5 py-3 bg-background border border-border/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-300"
@@ -511,5 +540,6 @@ export default function ContactPage() {
       </section>
 
     </main>
+    </>
   )
 }

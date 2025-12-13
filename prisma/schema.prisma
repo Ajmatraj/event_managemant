@@ -296,3 +296,15 @@ model Video {
   sponsor  Sponsorship?   @relation(fields: [sponsor_id], references: [id])
   promoFor Event?         @relation("PromoVideo")
 }
+
+model contact {
+  id         String   @id @default(uuid())
+  firstname  String
+  lastname   String
+  email      String
+  inquryType String
+  subject    String
+  message    String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}

@@ -5,6 +5,7 @@ import type React from "react"
 import { motion } from "framer-motion"
 import { Mail, CheckCircle } from "lucide-react"
 import { useState } from "react"
+import { usePathname } from "next/navigation"
 
 export default function Newsletter() {
   const [email, setEmail] = useState("")
@@ -27,6 +28,11 @@ export default function Newsletter() {
       transition: { duration: 0.8 },
     },
   }
+
+    const pathname = usePathname();
+      if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
+        return null;
+      }
 
   return (
     <section className="w-full py-20 px-4 sm:px-6 bg-gradient-to-br from-green-600/10 to-green-500/5">
