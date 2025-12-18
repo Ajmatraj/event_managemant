@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Wallet, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import Image from 'next/image'
 
 interface TicketPaymentSectionProps {
   ticket: {
@@ -190,9 +191,11 @@ export default function TicketPaymentSection({ ticket, onPaymentComplete }: Tick
         <div className="bg-slate-700 rounded-lg p-6">
           <p className="text-slate-400 text-sm mb-4 text-center">Your Ticket QR Code</p>
           <div className="w-40 h-40 bg-white p-3 rounded-lg flex items-center justify-center mx-auto">
-            <img
+            <Image
               src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${ticket.id}`}
               alt="Ticket QR Code"
+              width={400}
+              height={400}
               className="w-full h-full"
             />
           </div>
@@ -249,9 +252,11 @@ export default function TicketPaymentSection({ ticket, onPaymentComplete }: Tick
         <div className="bg-slate-700 rounded-lg p-6">
           <p className="text-slate-400 text-sm mb-4 text-center">Your Ticket QR Code</p>
           <div className="w-40 h-40 bg-white p-3 rounded-lg flex items-center justify-center mx-auto">
-            <img
+            <Image
               src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${ticket.id}`}
               alt="Ticket QR Code"
+              width={400}
+              height={400}
               className="w-full h-full"
             />
           </div>

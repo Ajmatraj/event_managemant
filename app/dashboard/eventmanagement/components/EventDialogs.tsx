@@ -3,13 +3,55 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { AlertTriangle, ImageIcon, Video } from "lucide-react"
-import type { Event } from "../page"
+import type Event  from "../page"
+import Image from "next/image"
 
 interface ViewEventDialogProps {
   open: boolean
   event: Event | null
   onClose: () => void
 }
+
+interface MediaImage {
+  image_url: string
+}
+
+interface MediaVideo {
+  video_url: string
+}
+
+interface Event {
+
+  id: string
+  organizerId: string
+  categoryId: string
+
+  title: string
+  description: string
+  eventType: string
+  location: string
+  startDate: string
+  endDate: string
+  capacity: number
+  status: "UPCOMING" | "ONGOING" | "COMPLETED" | "CANCELLED"
+
+  bannerImage?: string | MediaImage
+  promoVideo?: string | MediaVideo
+  createdAt: string
+
+  // ✅ relational objects (optional)
+  category?: {
+    id: string
+    name: string
+  }
+
+  organizer?: {
+    id: string
+    name: string
+    email: string
+  }
+}
+
 
 export function ViewEventDialog({ open, event, onClose }: ViewEventDialogProps) {
   if (!event) return null
@@ -28,9 +70,11 @@ export function ViewEventDialog({ open, event, onClose }: ViewEventDialogProps) 
         <div className="space-y-6">
           {bannerImageUrl && (
             <div className="w-full h-auto rounded-lg overflow-hidden border border-border">
-              <img
+              <Image
                 src={bannerImageUrl || "/placeholder.svg"}
                 alt={event.title}
+                width={650}
+                height={400}
                 className="w-full h-auto object-cover max-h-64"
               />
             </div>
@@ -104,9 +148,11 @@ export function ViewEventDialog({ open, event, onClose }: ViewEventDialogProps) 
                     <span>Banner Image</span>
                   </div>
                   {bannerImageUrl ? (
-                    <img
+                    <Image
                       src={bannerImageUrl || "/placeholder.svg"}
                       alt="Banner"
+                      width={600}
+                      height={400}
                       className="rounded-md border border-border w-32 h-24 object-cover"
                     />
                   ) : (

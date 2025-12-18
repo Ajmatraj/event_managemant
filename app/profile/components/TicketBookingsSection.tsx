@@ -15,6 +15,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
+import Image from 'next/image'
 
 export default function TicketBookingsSection({ onSelectTicket }: { onSelectTicket: (ticket: any) => void }) {
   const [tickets, setTickets] = useState<any[]>([])
@@ -175,8 +176,11 @@ export default function TicketBookingsSection({ onSelectTicket }: { onSelectTick
               <Card key={ticket.id} className="bg-slate-800 border-slate-700 p-6 hover:border-blue-500 transition">
                 <div className="flex flex-col md:flex-row gap-4">
 
-                  <img
+                  <Image
                     src={ticket.event?.bannerImage?.image_url || "/placeholder.svg"}
+                    alt='banner image'
+                    width={650}
+                    height={400}
                     className="w-full md:w-48 h-40 object-cover rounded-lg"
                   />
 

@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -44,26 +44,35 @@ export function TicketsManagement({ eventId, eventTitle }: TicketsManagementProp
     price: 0,
   })
 
-  useEffect(() => {
-    fetchTickets()
-  }, [eventId])
 
-  const fetchTickets = async () => {
-    setLoading(true)
-    try {
-      const response = await fetch(`http://localhost:3000/api/ticket-types/event/${eventId}`)
-      if (response.ok) {
-        const data = await response.json()
-        const fetchedTickets = data.ticketTypes || data.tickets || []
-        setTickets(fetchedTickets)
-        console.log(" Tickets fetched:", fetchedTickets)
-      }
-    } catch (error) {
-      toast.error("Error fetching tickets:")
-    } finally {
-      setLoading(false)
+
+
+
+const fetchTickets = useCallback(async () => {
+  setLoading(true)
+  try {
+    const response = await fetch(
+      `http://localhost:3000/api/ticket-types/event/${eventId}`
+    )
+
+    if (response.ok) {
+      const data = await response.json()
+      const fetchedTickets = data.ticketTypes || data.tickets || []
+      setTickets(fetchedTickets)
+      console.log("Tickets fetched:", fetchedTickets)
     }
+  } catch (error) {
+    toast.error("Error fetching tickets")
+  } finally {
+    setLoading(false)
   }
+}, [eventId])
+
+
+useEffect(() => {
+  fetchTickets()
+}, [fetchTickets])
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target

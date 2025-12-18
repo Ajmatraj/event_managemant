@@ -3,6 +3,7 @@ import { Event } from "@/types/event";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format, parseISO, isValid } from "date-fns";
+import Image from "next/image";
 
 interface EventDetailsInfoProps {
   event: Event;
@@ -18,7 +19,7 @@ export const EventDetailsInfo = ({ event }: EventDetailsInfoProps) => {
     <div className="space-y-6 animate-fade-in-up">
       {/* Banner Image */}
       <div className="relative w-full h-[400px] rounded-xl overflow-hidden">
-        <img
+        <Image
           src={
             typeof event.bannerImage === "object" && event.bannerImage
               ? (event.bannerImage as any).image_url || "/placeholder.svg"
@@ -27,6 +28,8 @@ export const EventDetailsInfo = ({ event }: EventDetailsInfoProps) => {
               : "/placeholder.svg"
           }
           alt={event.title}
+          width={650}
+          height={400}
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/40 to-transparent" />

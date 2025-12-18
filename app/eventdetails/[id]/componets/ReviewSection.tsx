@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo ,useCallback } from "react"
 import axios from "axios"
 import { useAuth } from "@/context/auth-context"
 import { toast } from "react-toastify"
@@ -90,45 +90,51 @@ export const ReviewSection = ({ eventId }: ReviewSectionProps) => {
     return { total, avgRating, distribution }
   }, [reviews])
 
-  const loadReviews = async () => {
-    try {
-      const res = await axios.get(`/api/reviews/event/${eventId}`)
-      const sorted = [...(res.data.reviews || [])].sort(
-        (a: Review, b: Review) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
-      )
+  const loadReviews = useCallback(async () => {
+  try {
+    const res = await axios.get(`/api/reviews/event/${eventId}`)
+    const sorted = [...(res.data.reviews || [])].sort(
+      (a: Review, b: Review) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
 
-      setReviews(sorted)
+    setReviews(sorted)
 
-      if (typedUser) {
-        const existing = sorted.find((r: Review) => r.user_id === typedUser.id)
-        setUserReview(existing || null)
-        if (existing) {
-          setRating(existing.rating)
-          setComment(existing.comment)
-          setEditingId(existing.id)
-        }
+    if (typedUser) {
+      const existing = sorted.find((r) => r.user_id === typedUser.id)
+      setUserReview(existing || null)
+      if (existing) {
+        setRating(existing.rating)
+        setComment(existing.comment)
+        setEditingId(existing.id)
       }
-    } catch (err) {
-      console.error("Error fetching reviews:", err)
-      toast.error("Failed to load reviews")
-    } finally {
-      setLoadingReviews(false)
     }
+  } catch (err) {
+    console.error("Error fetching reviews:", err)
+    toast.error("Failed to load reviews")
+  } finally {
+    setLoadingReviews(false)
   }
+}, [eventId, typedUser])
 
-  useEffect(() => {
-    loadReviews()
-  }, [eventId])
 
-  useEffect(() => {
-    if (!typedUser || reviews.length === 0) return
-    const existing = reviews.find((r) => r.user_id === typedUser.id)
-    setUserReview(existing || null)
-    if (existing && !editingId) {
-      setRating(existing.rating)
-      setComment(existing.comment)
-    }
-  }, [typedUser, reviews])
+useEffect(() => {
+  loadReviews()
+}, [loadReviews])
+
+
+ useEffect(() => {
+  if (!typedUser || reviews.length === 0) return
+
+  const existing = reviews.find((r) => r.user_id === typedUser.id)
+  setUserReview(existing || null)
+
+  if (existing && !editingId) {
+    setRating(existing.rating)
+    setComment(existing.comment)
+  }
+}, [typedUser, reviews, editingId])
+
 
  const handleSubmitReview = async (e: React.FormEvent) => {
   e.preventDefault()

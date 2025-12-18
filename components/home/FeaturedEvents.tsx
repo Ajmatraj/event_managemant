@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, MapPin, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 interface Event {
     id: string;
@@ -105,9 +106,11 @@ export default function EventGrid() {
               >
                 {/* Banner Image */}
                 <div className="relative overflow-hidden h-44">
-                  <img
+                  <Image
                     src={event.bannerImage}
                     alt={event.title}
+                    width={600}
+                    height={400}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />

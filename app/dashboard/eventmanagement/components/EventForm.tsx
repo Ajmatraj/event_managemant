@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useAuth } from "@/context/auth-context"
+import Image from "next/image"
 
 interface EventFormProps {
   event?: Event | null
@@ -309,9 +310,11 @@ export function EventForm({ event, categories, onCancel }: EventFormProps) {
         <Label htmlFor="bannerImage">Banner Image *</Label>
         <Input id="bannerImage" name="bannerImage" type="file" accept="image/*" onChange={handleFileChange} />
         {bannerPreview && (
-          <img
+          <Image
             src={bannerPreview || "/placeholder.svg"}
             alt="Banner Preview"
+            width={600}
+            height={400}
             className="mt-2 w-full max-w-sm rounded-lg shadow-md"
           />
         )}

@@ -5,6 +5,7 @@ import jsPDF from "jspdf"
 import { useState, useRef } from "react"
 import { Download, Loader2, AlertCircle } from 'lucide-react'
 import { Button } from "@/components/ui/button"
+import Image from "next/image"
 
 interface TicketDownloadProps {
   ticket: {
@@ -52,7 +53,7 @@ export default function TicketDownload({ ticket }: TicketDownloadProps) {
   const loadImage = (src: string) =>
     new Promise<void>((resolve) => {
       if (!src) return resolve()
-      const img = new Image()
+const img = new window.Image()
       img.crossOrigin = "anonymous"
       img.onload = () => {
         console.log("[v0] Image loaded successfully:", src)
@@ -198,9 +199,11 @@ function TicketTemplate({ ticket, formatDate, formatTime, preview = false, fullS
         }}
       >
         {/* Banner image as background */}
-        <img
+        <Image
           src={bannerUrl || "/placeholder.svg"}
           alt="Event banner"
+          width={650}
+          height={350}
           crossOrigin="anonymous"
           style={{
             position: "absolute",
@@ -347,9 +350,11 @@ function TicketTemplate({ ticket, formatDate, formatTime, preview = false, fullS
               minWidth: fullSize ? 400 : "10%",
             }}
           >
-            <img
+            <Image
               src={bannerUrl || "/placeholder.svg"}
               alt="Event"
+              width={650}
+              height={350}
               crossOrigin="anonymous"
               style={{
                 width: "100%",
@@ -403,9 +408,11 @@ function TicketTemplate({ ticket, formatDate, formatTime, preview = false, fullS
               minWidth: fullSize ? 280 : 60,
             }}
           >
-            <img
+            <Image
               src={qrUrl || "/placeholder.svg"}
               alt="QR Code"
+              width={400}
+              height={400}
               crossOrigin="anonymous"
               style={{
                 width: "100%",

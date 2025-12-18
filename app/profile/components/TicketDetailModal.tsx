@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import TicketDownload from "./TicketDownload";
 import TicketPaymentSection from "./TicketPaymentSection";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import Image from "next/image";
 
 interface TicketDetailModalProps {
   ticket: any;
@@ -181,9 +182,11 @@ export default function TicketDetailModal({ ticket, onClose, onTicketChange }: T
 
           {/* Banner */}
           <div className="w-full h-64 bg-gradient-to-br from-blue-600 to-blue-800 overflow-hidden">
-            <img
+            <Image
               src={ticketData.event?.bannerImage?.image_url || "/placeholder.svg"}
               alt={ticketData.event?.title}
+              width={250}
+              height={400}
               className="w-full h-full object-cover"
             />
           </div>
@@ -224,10 +227,12 @@ export default function TicketDetailModal({ ticket, onClose, onTicketChange }: T
               </p>
 
               <div className="w-64 h-64 bg-white p-4 rounded-lg flex items-center justify-center">
-                <img
+                <Image
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${ticketData.qr_code}`}
                   alt="QR Code"
-                  className="w-full h-full"
+                  width={250}
+                  height={250}
+                  className="w-56 h-full"
                 />
               </div>
 

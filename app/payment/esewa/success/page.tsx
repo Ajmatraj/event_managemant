@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import Image from "next/image";
 
 export default function PaymentSuccessPage() {
   const searchParams = useSearchParams();
@@ -95,9 +96,11 @@ export default function PaymentSuccessPage() {
         <Card className="bg-slate-700 border-slate-600 p-8 mb-8 text-center">
           <p className="text-slate-400 text-sm mb-4">Your Ticket QR Code</p>
           <div className="w-64 h-64 bg-white p-4 rounded-lg mx-auto flex items-center justify-center">
-            <img
+            <Image
               src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${ticketId}`}
               alt="Ticket QR Code"
+              width={400}
+              height={400}
               className="w-full h-full"
             />
           </div>

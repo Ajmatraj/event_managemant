@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Calendar, MapPin, Users, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 // TYPES
 interface Category {
@@ -155,8 +156,11 @@ export default function UpcomingEvents() {
               >
                 {/* Banner */}
                 <div className="relative h-44 mb-4 rounded-xl overflow-hidden">
-                  <img
+                  <Image
                     src={event.bannerImage}
+                    alt="evet banner"
+                     width={600}
+                    height={400}
                     className="w-full h-full object-cover group-hover:scale-110 transition-all duration-500"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />

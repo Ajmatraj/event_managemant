@@ -4,6 +4,7 @@ import type { Event } from "../page"
 import { Button } from "@/components/ui/button"
 import { Edit2, Trash2, Calendar, MapPin, Eye, ImageIcon, Video, Ticket } from "lucide-react"
 import { formatDate } from "@/lib/utils"
+import Image from "next/image"
 
 interface EventsTableProps {
   events: Event[]
@@ -54,9 +55,11 @@ export function EventsTable({ events, onEdit, onDelete, onView, onManageTickets 
                 <td className="px-6 py-4">
                   <div className="w-16 h-16 bg-muted rounded-md flex items-center justify-center overflow-hidden">
                     {event.bannerImage ? (
-                      <img
+                      <Image
                         src={event.bannerImage || "/placeholder.svg"}
                         alt={event.title}
+                        width={600}
+                        height={400}
                         className="w-full h-full object-cover"
                       />
                     ) : (
